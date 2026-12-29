@@ -16,6 +16,12 @@ const bodyAwareHar = serializeHar(optik.kernel.network.records(), {
 
 Do not use `redactSensitive: false` for tickets, chat, or public issues.
 
+## Inspect a local HAR file
+
+Save the copied archive as a `.har` file. In the [workspace](/en/), choose **Import HAR** in Network. Sort by time, filter failed requests, or select a row to inspect its response alongside the waterfall. On phones, tap a row for details.
+
+The file stays in your browser. The inspector accepts files up to 20 MB and 5,000 requests. Refreshing clears the import. Response previews require bodies in the original recording.
+
 ## Enable only for authorized users
 
 ```ts

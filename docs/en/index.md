@@ -1,7 +1,7 @@
 ---
 layout: false
 title: Mobile debugging workspace
-description: Search the Optik Sol guides and try the real debugger with sample data in your browser.
+description: Inspect a request waterfall, open a local HAR file, and try the Optik Sol debugger in your browser.
 package: optik-sol@0.5.0
 ---
 

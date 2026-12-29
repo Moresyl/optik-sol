@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [solid({ hot: false, solid: { delegateEvents: false } })],
   test: {
     environment: 'happy-dom',
-    include: ['packages/**/*.test.{ts,tsx}'],
+    include: ['packages/**/*.test.{ts,tsx}', 'docs/.vitepress/theme/**/*.test.ts'],
     pool: 'threads',
     maxWorkers: 1,
     fileParallelism: false,

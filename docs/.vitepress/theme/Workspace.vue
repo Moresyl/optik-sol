@@ -2,6 +2,7 @@
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useData, useRouter, withBase } from 'vitepress'
 import { data as sections } from './search.data'
+import NetworkView from './NetworkView.vue'
 import Glyph from './Glyph.vue'
 
 const { lang, isDark, frontmatter } = useData()
@@ -12,10 +13,10 @@ const doc = (path: string) => withBase((en.value ? '/en' : '') + path)
 const github = 'https://github.com/Moresyl/optik-sol'
 const version = computed(() => frontmatter.value.package.split('@')[1])
 const tools = computed(() => [
-  ['console', tr('控制台', 'Console')],
   ['network', tr('网络请求', 'Network')],
+  ['console', tr('控制台', 'Console')],
   ['element', tr('元素检查', 'Elements')],
-  ['system', tr('环境与性能', 'System & performance')],
+  ['system', tr('环境与性能', 'System info')],
 ] as const)
 const links = computed(() => [
   ['book', tr('快速开始', 'Getting started'), '/guide/getting-started'],
@@ -64,17 +65,44 @@ function submit() {
   if (result) router.go(withBase(result.url))
   else input.value?.focus()
 }
-function focusSearch(reset = false) {
-  drawer.value = false
-  if (reset) query.value = ''
+function focusSearch() {
+  if (narrow.value) drawer.value = true
+  else collapsed.value = false
   nextTick(() => { input.value?.focus(); input.value?.select() })
 }
-const modal = ref<HTMLDialogElement>()
-const demo = ref('')
+
+type View = 'network' | 'console' | 'element' | 'system' | 'install'
+const active = ref<View>('network')
+const previous = ref<View>('network')
+const network = ref<InstanceType<typeof NetworkView>>()
+const fileName = ref('')
+const frame = ref<HTMLIFrameElement>()
+const started = ref(false)
+const inLab = computed(() => active.value !== 'network' && active.value !== 'install')
+const title = computed(() => tools.value.find(([tab]) => tab === active.value)?.[1] ?? tr('接入项目', 'Set up Optik Sol'))
+const demoUrl = computed(() => withBase('/lab.html') + '?lang=' + (en.value ? 'en' : 'zh') +
+  '&theme=' + (isDark.value ? 'dark' : 'light'))
+function lab(action = 'show') {
+  if (inLab.value) frame.value?.contentWindow?.postMessage({ tab: active.value, action }, '*')
+}
+function show(tab: View) {
+  if (tab === 'install') previous.value = active.value
+  drawer.value = false
+  query.value = ''
+  active.value = tab
+  if (inLab.value) {
+    started.value = true
+    nextTick(() => lab())
+  }
+}
+
 const copied = ref('')
 const copyError = ref(false)
-const install = computed(() => ['npm i ' + frontmatter.value.package,
-  '<script src="https://unpkg.com/' + frontmatter.value.package + '"><' + '/script>'])
+const install = computed(() => [
+  ['npm', 'npm install ' + frontmatter.value.package],
+  [tr('在开发环境挂载', 'Mount in development'), "import { mount } from 'optik-sol'\n\nif (import.meta.env.DEV) {\n  mount().show('network')\n}"],
+  [tr('或直接引入 CDN 脚本', 'Or use the CDN script'), '<script src="https://unpkg.com/' + frontmatter.value.package + '"><' + '/script>'],
+])
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -84,20 +112,12 @@ async function copy(text: string) {
     copyError.value = true
   }
 }
-function showDialog(tab = '') {
-  drawer.value = false
-  demo.value = tab
-  copied.value = ''
-  copyError.value = false
-  nextTick(() => modal.value?.showModal())
-}
-const demoUrl = computed(() => withBase('/lab.html') + '?lang=' + (en.value ? 'en' : 'zh') +
-  '&theme=' + (isDark.value ? 'dark' : 'light') + '#' + demo.value)
+
 function shortcuts(event: KeyboardEvent) {
-  if (event.isComposing || modal.value?.open) return
+  if (event.isComposing) return
   if (event.key === 'Escape') {
-    if (drawer.value) toggleNav()
-    else if (query.value) focusSearch(true)
+    if (query.value) { query.value = ''; input.value?.focus() }
+    else if (drawer.value) toggleNav()
     else input.value?.blur()
   }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -125,97 +145,94 @@ onUnmounted(() => {
     <button v-if="drawer" type="button" class="os-scrim" tabindex="-1" :aria-label="tr('关闭侧栏','Close sidebar')" @click="toggleNav"></button>
     <aside class="os-side" :inert="!sidebar">
       <div class="os-top">
-        <a :href="doc('/')" class="os-icon" aria-label="Optik Sol"><Glyph name="logo" :size="28" /></a>
+        <a :href="doc('/')" class="os-logo"><Glyph name="logo" :size="29" />Optik Sol</a>
         <button type="button" class="os-icon os-toggle" :title="tr('收起侧栏','Close sidebar')" @click="toggleNav"><Glyph name="sidebar" /></button>
       </div>
-      <nav :aria-label="tr('工作台','Workspace')">
-        <button type="button" @click="showDialog('console')"><Glyph name="new" />{{ tr('新建调试','New session') }}</button>
-        <button type="button" @click="focusSearch()"><Glyph name="search" />{{ tr('搜索文档','Search docs') }}<kbd>Ctrl K</kbd></button>
-        <button type="button" @click="showDialog()"><Glyph name="bolt" />{{ tr('安装 Optik Sol','Install Optik Sol') }}</button>
+      <form class="os-search" role="search" @submit.prevent="submit">
+        <Glyph name="search" :size="18" />
+        <input ref="input" v-model="query" autocomplete="off" spellcheck="false"
+          role="combobox" aria-autocomplete="list" :aria-expanded="!!query.trim()"
+          :aria-controls="query.trim() ? 'os-results' : undefined"
+          :aria-activedescendant="results.length ? 'hit-' + cursor : undefined"
+          :aria-label="tr('搜索文档','Search documentation')" :placeholder="tr('搜索文档','Search docs')"
+          @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" />
+        <button v-if="query" type="button" class="os-icon" :aria-label="tr('清空搜索','Clear search')" @click="query = ''; focusSearch()"><Glyph name="close" :size="16" /></button>
+        <kbd v-else>Ctrl K</kbd>
+      </form>
+      <div v-if="query.trim()" id="os-results" role="listbox" :aria-label="tr('文档结果','Documentation results')">
+        <a v-for="(result, index) in results" :key="result.url" :id="'hit-' + index"
+          :href="withBase(result.url)" role="option" tabindex="-1" :aria-selected="index === cursor"
+          @mouseenter="cursor = index">
+          <strong>{{ result.heading || result.title }}</strong><small>{{ result.excerpt }}</small>
+        </a>
+        <p v-if="!results.length" role="status">{{ tr('没有匹配的文档，试试「网络」或「HAR」。','No matches. Try “network” or “HAR”.') }}</p>
+      </div>
+      <nav v-else :aria-label="tr('工作台','Workspace')">
         <h2>{{ tr('调试工具','Debugging tools') }}</h2>
-        <button v-for="[tab, label] in tools" :key="tab" type="button" @click="showDialog(tab)">
-          <Glyph :name="tab" />{{ label }}
-        </button>
+        <button v-for="[tab, label] in tools" :key="tab" type="button" @click="show(tab)"
+          :aria-current="active === tab ? 'page' : undefined"><Glyph :name="tab" />{{ label }}</button>
         <h2>{{ tr('文档','Documentation') }}</h2>
         <a v-for="[icon, label, path] in links" :key="path" :href="doc(path)"><Glyph :name="icon" />{{ label }}</a>
       </nav>
-      <a class="os-project" :href="github" target="_blank" rel="noopener">
-        <span class="os-avatar"><Glyph name="code" :size="18" /></span>
-        <span>Optik Sol<small>GitHub · v{{ version }}</small></span>
-        <Glyph name="external" :size="16" />
-      </a>
+      <div class="os-utility">
+        <a class="os-repo" :href="github" target="_blank" rel="noopener">
+          <Glyph name="github" :size="19" />GitHub <small>v{{ version }}</small><Glyph name="external" :size="15" />
+        </a>
+        <div>
+          <a :href="withBase(en ? '/' : '/en/')" :hreflang="en ? 'zh-CN' : 'en'">
+            <Glyph name="language" :size="19" />{{ tr('English','中文') }}
+          </a>
+          <button type="button" class="os-icon" :title="isDark ? tr('切换浅色','Light mode') : tr('切换深色','Dark mode')" @click="isDark = !isDark">
+            <Glyph :name="isDark ? 'sun' : 'moon'" :size="19" />
+          </button>
+        </div>
+      </div>
     </aside>
 
-    <div class="os-main" :inert="drawer">
+    <main id="VPContent" class="os-main" :inert="drawer">
       <header class="os-header">
         <button type="button" class="os-icon os-toggle" :title="tr('展开侧栏','Open sidebar')" @click="toggleNav"><Glyph name="sidebar" /></button>
-        <button type="button" class="os-title" @click="showDialog()" :title="tr('查看安装方式','Installation options')">Optik Sol <Glyph name="down" :size="16" /></button>
-        <a class="os-language" :href="withBase(en ? '/' : '/en/')" :hreflang="en ? 'zh-CN' : 'en'">
-          <Glyph name="language" :size="19" />{{ tr('English','中文') }}
-        </a>
-        <button type="button" class="os-icon" :title="isDark ? tr('切换浅色','Light mode') : tr('切换深色','Dark mode')" @click="isDark = !isDark">
-          <Glyph :name="isDark ? 'sun' : 'moon'" />
-        </button>
-      </header>
-      <main id="VPContent" class="os-stage" :class="{ 'os-searching': query.trim() }">
-        <section class="os-center">
-          <h1>{{ tr('今天想调试什么？', 'What are you debugging?') }}</h1>
-          <form class="os-box" role="search" @submit.prevent="submit">
-            <input ref="input" v-model="query" autocomplete="off" spellcheck="false"
-              role="combobox" aria-autocomplete="list" :aria-expanded="!!query.trim()"
-              :aria-controls="query.trim() ? 'os-results' : undefined"
-              :aria-activedescendant="results.length ? 'hit-' + cursor : undefined"
-              :aria-label="tr('搜索文档','Search documentation')"
-              :placeholder="tr('搜索文档、API 或调试方法', 'Search guides, APIs, or debugging tips')"
-              @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" />
-            <div class="os-actions">
-              <button type="button" class="os-icon" :title="tr('添加到项目','Add to your project')" @click="showDialog()"><Glyph name="plus" :size="22" /></button>
-              <button type="button" class="os-scope" @click="focusSearch()"><Glyph name="search" :size="17" />{{ tr('文档搜索','Search docs') }}</button>
-              <button v-if="query" type="button" class="os-icon os-clear" :title="tr('清空搜索','Clear search')" @click="focusSearch(true)"><Glyph name="close" :size="18" /></button>
-              <button type="submit" class="os-icon os-submit" :disabled="!results.length" :title="tr('打开结果','Open result')"><Glyph name="up" :size="22" /></button>
-            </div>
-          </form>
-          <div v-if="!query.trim()" class="os-suggestions">
-            <a :href="doc('/guide/getting-started')"><Glyph name="code" />{{ tr('快速接入','Quick start') }}</a>
-            <button type="button" @click="showDialog('console')"><Glyph name="console" />{{ tr('试用控制台','Try console') }}</button>
-            <button type="button" @click="showDialog('network')"><Glyph name="network" />{{ tr('分析请求','Inspect requests') }}</button>
-            <a :href="doc('/concepts/performance')"><Glyph name="system" />{{ tr('性能诊断','Performance') }}</a>
-          </div>
-          <div v-else id="os-results" role="listbox" :aria-label="tr('文档结果','Documentation results')">
-            <a v-for="(result, index) in results" :key="result.url" :id="'hit-' + index"
-              :href="withBase(result.url)" role="option" tabindex="-1" :aria-selected="index === cursor"
-              @mouseenter="cursor = index">
-              <Glyph name="book" :size="18" />
-              <span><strong>{{ result.title }}{{ result.heading ? ' / ' + result.heading : '' }}</strong><small>{{ result.excerpt }}</small></span>
-              <Glyph name="right" :size="16" />
-            </a>
-            <p v-if="!results.length" role="status">{{ tr('没有找到匹配内容，试试「网络」或「HAR」。','No matches. Try “network” or “HAR”.') }}</p>
-          </div>
-        </section>
-      </main>
-      <footer>{{ tr('面向移动浏览器与 WebView 的调试工具。示例数据仅在当前页面处理。','Debug mobile browsers and WebViews. Sample data stays on this page.') }}</footer>
-    </div>
-
-    <dialog ref="modal" class="os-modal" :class="{ 'os-lab': demo }" aria-labelledby="os-dialog-title"
-      @close="demo = ''" @click.self="modal?.close()">
-      <header>
-        <h2 id="os-dialog-title">{{ demo ? tr('调试沙盒','Debug sandbox') : tr('安装 Optik Sol','Install Optik Sol') }}</h2>
-        <button type="button" class="os-icon" :aria-label="tr('关闭','Close')" @click="modal?.close()"><Glyph name="close" /></button>
-      </header>
-      <iframe v-if="demo" :src="demoUrl" sandbox="allow-scripts" :title="tr('调试示例','Debug example')"></iframe>
-      <section v-else>
-        <div v-for="(text, index) in install" :key="index" class="os-install">
-          <strong>{{ index ? tr('脚本标签','Script tag') : 'npm' }}</strong>
-          <div><code>{{ text }}</code>
-            <button type="button" class="os-icon" :aria-label="tr('复制','Copy') + (index ? ' CDN' : ' npm')" @click="copy(text)">
-              <Glyph :name="copied === text ? 'check' : 'copy'" :size="18" />
+        <h1>{{ title }}</h1>
+        <template v-if="active !== 'install'">
+          <span class="os-session" :title="active === 'network' && fileName ? fileName : tr('示例数据仅在本页运行','Local sample data')">
+            <span>{{ active === 'network' && fileName ? fileName : tr('示例会话','Demo session') }}</span>
+          </span>
+          <div class="os-head-actions">
+            <button v-if="active === 'network'" type="button" class="os-btn os-upload" :aria-label="tr('导入 HAR','Import HAR')"
+              :title="tr('在本地打开 HAR 文件','Open a local HAR file')" @click="network?.chooseFile()">
+              <Glyph name="upload" :size="17" /><span>{{ tr('导入 HAR','Import HAR') }}</span>
+            </button>
+            <button type="button" class="os-btn os-primary" @click="show('install')">
+              <Glyph name="code" :size="17" />{{ tr('接入项目','Install') }}
             </button>
           </div>
+        </template>
+        <button v-else type="button" class="os-btn os-head-actions" @click="show(previous)"><Glyph name="left" :size="16" />{{ tr('返回工作区','Back to workspace') }}</button>
+      </header>
+      <NetworkView v-show="active === 'network'" ref="network" :en="en" @source="fileName = $event" />
+      <section v-if="started" v-show="inLab" class="os-lab">
+        <div v-if="active === 'console'" class="os-lab-actions">
+          <button v-for="[id, label] in [['object', tr('记录对象','Log object')], ['error', tr('模拟错误','Log error')], ['bulk', tr('写入 5,000 条','5,000 logs')]]"
+            :key="id" type="button" class="os-btn" @click="lab(id)">{{ label }}</button>
         </div>
-        <p v-if="copyError" role="status">{{ tr('请选中代码手动复制。','Select the code to copy it manually.') }}</p>
-        <p>{{ tr('仅在可信调试环境启用。面板可以读取请求内容与页面存储。','Enable only in trusted environments. The panel can read requests and page storage.') }}</p>
-        <a :href="doc('/guide/getting-started')">{{ tr('阅读接入指南','Read the setup guide') }} <Glyph name="right" :size="16" /></a>
+        <iframe ref="frame" :src="demoUrl" sandbox="allow-scripts" :title="tr('调试示例','Debug example')" @load="lab()"></iframe>
       </section>
-    </dialog>
+      <section v-if="active === 'install'" class="os-setup">
+        <div>
+          <h2>{{ tr('在页面中启用 Optik Sol','Enable Optik Sol on your page') }}</h2>
+          <p>{{ tr('仅在可信调试环境启用。面板可以读取请求内容与页面存储。','Enable only in trusted environments. The panel can read requests and page storage.') }}</p>
+          <div v-for="[label, text] in install" :key="label">
+            <h3>{{ label }}</h3>
+            <div class="os-snippet"><pre><code>{{ text }}</code></pre>
+              <button type="button" class="os-icon" :aria-label="tr('复制','Copy ') + label" @click="copy(text)">
+                <Glyph :name="copied === text ? 'check' : 'copy'" :size="17" />
+              </button>
+            </div>
+          </div>
+          <p v-if="copyError" role="status">{{ tr('请选中代码手动复制。','Select the code to copy it manually.') }}</p>
+          <a :href="doc('/guide/getting-started')">{{ tr('阅读完整接入指南','Read the setup guide') }} <Glyph name="right" :size="16" /></a>
+        </div>
+      </section>
+    </main>
   </div>
 </template>
