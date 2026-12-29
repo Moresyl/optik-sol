@@ -1,0 +1,29 @@
+/* Shared by the docs, the playground and the shadow root. Keep lengths independent
+   of the host's root font size, including pages using mobile rem scaling. */
+:root, :host {
+  --optik-font: "OpenAI Sans", -apple-system-body, ui-sans-serif, -apple-system,
+    system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, "PingFang SC",
+    "Microsoft YaHei", sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  --optik-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --optik-caption: 13px;
+  --optik-body: 14px;
+  --optik-line: 20px;
+  --optik-title: 18px;
+  --optik-title-line: 26px;
+  --optik-input: var(--optik-body);
+  --optik-input-line: var(--optik-line);
+  --optik-control: 36px;
+  --optik-nav-row: 40px;
+  --optik-radius: 8px;
+}
+
+/* Touch controls get a larger hit area. Keep editable text large enough to
+   avoid auto-zoom when focusing an input on iOS. */
+@media (pointer: coarse) {
+  :root, :host {
+    --optik-input: 16px;
+    --optik-input-line: 22px;
+    --optik-control: 44px;
+    --optik-nav-row: 44px;
+  }
+}

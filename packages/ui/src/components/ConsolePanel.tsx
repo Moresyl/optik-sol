@@ -457,7 +457,7 @@ function LogRow(props: {
             <summary class="text-fg-tertiary not-selectable cursor-pointer py-1">
               调用栈（{props.entry.stackTrace!.length} 帧）
             </summary>
-            <div class="selectable font-mono text-fg-secondary leading-4 pl-2 wrap-anywhere">
+            <div class="selectable font-mono text-fg-secondary leading-5 pl-2 wrap-anywhere">
               <For each={props.entry.stackTrace}>
                 {(frame) => (
                   <div>
@@ -691,13 +691,13 @@ export function ConsolePanel(props: {
         老 WebView 不认 inert，忽略即可——退化成现在的行为，不会更糟。
       */}
       <div class="optik-filters" inert={picker()}>
-        <div class="row-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
+        <div class="optik-levels row-center overflow-x-auto no-scrollbar">
           <For each={ALL_LEVELS}>
             {(level) => (
               <button
                 type="button"
                 class="chip shrink-0"
-                classList={{ 'bg-accent text-accent-fg': props.store.filter().levels.has(level) }}
+                data-level={level}
                 aria-pressed={props.store.filter().levels.has(level)}
                 onClick={() => props.store.toggleLevel(level)}
               >
@@ -707,8 +707,8 @@ export function ConsolePanel(props: {
           </For>
         </div>
 
-        <div class="optik-query row-center gap-1.5 px-2 pb-1.5">
-          <Icon name="search" size={17} />
+        <div class="optik-query row-center">
+          <Icon name="search" size={18} />
           {/* 16px 字号：低于此值 iOS Safari 会在聚焦时强制放大整个页面。 */}
           <input
             class="field flex-1"
@@ -727,7 +727,6 @@ export function ConsolePanel(props: {
           <button
             type="button"
             class="chip shrink-0 font-mono"
-            classList={{ 'bg-accent text-accent-fg': props.store.filter().useRegex }}
             title="正则匹配"
             aria-pressed={props.store.filter().useRegex}
             onClick={props.store.toggleRegex}
@@ -737,7 +736,6 @@ export function ConsolePanel(props: {
           <button
             type="button"
             class="chip shrink-0 font-mono"
-            classList={{ 'bg-accent text-accent-fg': props.store.filter().caseSensitive }}
             title="区分大小写"
             aria-pressed={props.store.filter().caseSensitive}
             onClick={props.store.toggleCaseSensitive}
@@ -746,14 +744,14 @@ export function ConsolePanel(props: {
           </button>
         </div>
 
-        <div class="row-center gap-2 px-2 pb-1.5 not-selectable overflow-x-auto no-scrollbar">
+        <div class="optik-log-actions row-center not-selectable overflow-x-auto no-scrollbar">
           <span class="text-fg-tertiary shrink-0">
             {props.store.visibleLogs().length}/{props.store.logs().length} 条
           </span>
           <button
             type="button"
             class="chip shrink-0"
-            classList={{ 'bg-accent text-accent-fg': props.store.selectionMode() }}
+            aria-pressed={props.store.selectionMode()}
             onClick={() => {
               props.store.setSelectionMode(!props.store.selectionMode());
               props.store.clearSelection();
@@ -851,7 +849,7 @@ export function ConsolePanel(props: {
       >
         <Show when={mode() === 'input'}>
           <button type="button" class="optik-tool" aria-label="打开内置指令" title="打开内置指令" onClick={openPicker}>
-            <Icon name="plus" />
+            <Icon name="console" />
           </button>
         </Show>
         <button type="button" class="chip shrink-0" onClick={toggleMode}>
@@ -903,7 +901,7 @@ export function ConsolePanel(props: {
             }}
           />
           <button type="button" class="optik-tool optik-send" aria-label="执行" title="执行" disabled={!input().trim()} onClick={() => run()}>
-            <Icon name="up" />
+            <Icon name="enter" />
           </button>
         </Show>
       </div>
@@ -987,7 +985,7 @@ function CommandSheet(props: {
         if (event.key === 'Escape') props.onClose();
       }}
     >
-      <div class="shrink-0 row-center gap-2 px-2 py-1.5 border-b border-line bg-bg-elevated">
+      <div class="optik-toolbar">
         <span class="shrink-0 not-selectable">内置指令</span>
         <input type="search" aria-label="搜索指令" class="field flex-1" placeholder="搜索名称或表达式"
           value={search()} onInput={(event) => { setArmed(null); setSearch(event.currentTarget.value); }} />
@@ -1002,12 +1000,12 @@ function CommandSheet(props: {
           <div class="optik-empty">没有匹配的指令</div>
         </Show>
         <Show when={recent().length > 0}>
-          <div class="px-3 pt-2 pb-1 text-fg-tertiary not-selectable">最近执行</div>
+          <div class="optik-group not-selectable">最近执行</div>
           <For each={recent()}>
             {(expression) => (
               <button
                 type="button"
-                class="block w-full text-left px-3 py-2 min-h-11 border-b border-line
+                class="optik-command block w-full text-left border-b border-line
  not-selectable active:bg-bg-sunken"
                 onClick={() => props.onPickHistory(expression)}
               >
@@ -1020,12 +1018,12 @@ function CommandSheet(props: {
         <For each={groups()}>
           {(group) => (
             <>
-              <div class="px-3 pt-2 pb-1 text-fg-tertiary not-selectable">{group.title}</div>
+              <div class="optik-group not-selectable">{group.title}</div>
               <For each={group.commands}>
                 {(command) => (
                   <button
                     type="button"
-                    class="block w-full text-left px-3 py-2 min-h-11 border-b border-line
+                    class="optik-command block w-full text-left border-b border-line
  not-selectable active:bg-bg-sunken"
                     classList={{ 'bg-danger-bg': armed() === command.expression }}
                     onClick={() => tap(command)}

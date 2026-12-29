@@ -121,7 +121,7 @@ function StorageRow(props: {
   );
 
   return (
-    <div class="optik-row px-3 py-2 border-b border-line">
+    <div class="optik-section optik-row">
       {/* 键行：键名用 token 色，右侧挂类型与体积，和值区拉开一个层级 */}
       <div class="row-center gap-1.5">
         <span
@@ -231,7 +231,7 @@ function EditSheet(props: {
         if (event.key === 'Escape') props.onCancel();
       }}
     >
-      <div class="shrink-0 row-center gap-2 px-2 py-1.5 border-b border-line bg-bg-elevated">
+      <div class="optik-toolbar">
         <button type="button" class="chip shrink-0" onClick={props.onCancel}>
           ‹ 取消
         </button>
@@ -243,7 +243,7 @@ function EditSheet(props: {
         </button>
       </div>
 
-      <div class="flex-1 min-h-0 flex flex-col gap-1 p-2 overflow-y-auto">
+      <div class="optik-section flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto">
         <label class="text-fg-tertiary not-selectable">键</label>
         {/*
           改已有条目时键是锁死的。原来这里放的是 readOnly 的 input，
@@ -254,7 +254,7 @@ function EditSheet(props: {
           when={props.draft.isNew}
           fallback={
             <>
-              <div class="selectable wrap-anywhere font-mono text-input px-2.5 py-2 rounded-md bg-bg-sunken">
+              <div class="selectable wrap-anywhere font-mono text-base px-2.5 py-2 rounded-md bg-bg-sunken">
                 {props.draft.key}
               </div>
               <div class="text-fg-tertiary not-selectable">
@@ -292,7 +292,7 @@ function EditSheet(props: {
             if (!initialControl) initialControl = element;
           }}
           class="flex-1 min-h-40 px-2.5 py-2 rounded-md bg-bg border border-line
- font-mono text-input leading-5 resize-none selectable"
+ font-mono text-input resize-none selectable"
           name="optik-storage-value"
           aria-label="存储值"
           placeholder="值（字符串原样写入，不会自动加引号）"
@@ -425,14 +425,14 @@ export function StoragePanel(props: { kernel: OptikKernel; copier: CopyControlle
         会走进一个被盖住、看不见也点不着的列表里。
         老 WebView 不认 inert，忽略即可——退化成现在的行为，不会更糟。
       */}
-      <div class="shrink-0 border-b border-line bg-bg-elevated" inert={editing() !== null}>
+      <div class="optik-list-tools optik-storage-tools" inert={editing() !== null}>
         <div class="row-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
           <For each={AREAS}>
             {(candidate) => (
               <button
                 type="button"
                 class="chip shrink-0"
-                classList={{ 'bg-accent text-accent-fg': area() === candidate }}
+                aria-pressed={area() === candidate}
                 onClick={() => {
                   // Invalidate an in-flight IndexedDB enumeration synchronously. Solid
                   // effects run after the event; waiting for the effect leaves a race
@@ -467,7 +467,7 @@ export function StoragePanel(props: { kernel: OptikKernel; copier: CopyControlle
           />
         </div>
 
-        <div class="row-center gap-1 px-2 pb-1.5 not-selectable overflow-x-auto no-scrollbar">
+        <div class="optik-storage-actions row-center not-selectable overflow-x-auto no-scrollbar">
           <span class="text-fg-tertiary shrink-0 pr-1">
             {area() === 'indexedDB' && indexedSnapshot().loading
               ? '正在读取…'

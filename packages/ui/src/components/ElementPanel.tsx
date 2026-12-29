@@ -16,6 +16,7 @@
 
 import { createSignal, createMemo, createEffect, For, Show, onCleanup, type JSX } from 'solid-js';
 import { CopyButton, type CopyController } from './Copy';
+import { Icon } from './Icon';
 import { SplitView } from './SplitView';
 import { useLayout } from '../layout';
 import { scheduleFrame } from '../platform/frame';
@@ -328,13 +329,13 @@ function TreeNode(props: {
     <div class="optik-element-row">
       <div
         class="row-center gap-1 min-h-7 pr-2 font-mono active:bg-bg-sunken"
-        classList={{ 'bg-accent/15': isSelected() }}
-        style={{ 'padding-left': `${4 + props.depth * 12}px` }}
+        data-selected={isSelected() ? 'true' : undefined}
+        style={{ 'padding-left': `calc(var(--inset) + ${props.depth * 12}px)` }}
       >
-        <Show when={hasChildren()} fallback={<span class="w-3 shrink-0" />}>
+        <Show when={hasChildren()} fallback={<span class="optik-tree-toggle shrink-0" />}>
           <button
             type="button"
-            class="shrink-0 w-3 self-stretch min-h-7 text-fg-tertiary not-selectable row-center justify-center"
+            class="optik-tree-toggle shrink-0 self-stretch text-fg-tertiary not-selectable row-center justify-center"
             aria-expanded={expanded()}
             aria-label={expanded() ? '收起' : '展开'}
             onClick={(event) => {
@@ -342,13 +343,14 @@ function TreeNode(props: {
               setExpanded(!expanded());
             }}
           >
-            {expanded() ? '▼' : '▶'}
+            <Icon name={expanded() ? 'down' : 'right'} size={16} />
           </button>
         </Show>
 
         <button
           type="button"
           class="flex-1 min-w-0 text-left truncate py-1 not-selectable"
+          aria-current={isSelected() ? 'true' : undefined}
           onClick={() => props.onSelect(props.node)}
         >
           <span style={{ color: 'var(--optik-token-tag)' }}>
@@ -386,7 +388,7 @@ function TreeNode(props: {
           )}
         </For>
         <Show when={visibleChildren().length > MAX_VISIBLE_CHILDREN}>
-          <div class="px-3 py-1 text-fg-tertiary text-xs" style={{ 'padding-left': `${16 + props.depth * 12}px` }}>
+          <div class="px-3 py-1 text-fg-tertiary text-base" style={{ 'padding-left': `calc(var(--inset) + ${24 + props.depth * 12}px)` }}>
             已限制显示前 {MAX_VISIBLE_CHILDREN} 个子节点
           </div>
         </Show>
@@ -616,11 +618,11 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
 
   const list = (
     <div class="flex flex-col h-full min-h-0">
-      <div class="shrink-0 row-center gap-1 px-2 py-1.5 border-b border-line bg-bg-elevated overflow-x-auto no-scrollbar">
+      <div class="optik-toolbar overflow-x-auto no-scrollbar">
         <button
           type="button"
           class="chip shrink-0"
-          classList={{ 'bg-accent text-accent-fg': picking() }}
+          aria-pressed={picking()}
           onClick={togglePicking}
         >
           {picking() ? '拾取中…点击页面' : '拾取元素'}
@@ -644,7 +646,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
               <button
                 type="button"
                 class="chip shrink-0"
-                classList={{ 'bg-accent text-accent-fg': tab() === id }}
+                aria-pressed={tab() === id}
                 onClick={() => setTab(id)}
               >
                 {label}
@@ -670,7 +672,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
     <div class="flex flex-col h-full min-h-0">
       <Show when={selected()}>
         {(node) => (
-          <div class="shrink-0 px-3 py-1.5 border-b border-line bg-bg-sunken">
+          <div class="optik-section shrink-0 border-b border-line">
             <div class="selectable wrap-anywhere font-mono">{selectorFor(node())}</div>
             <div class="row-center flex-wrap gap-1 mt-1 not-selectable">
               <CopyButton
@@ -708,7 +710,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
         )}
       </Show>
 
-      <div class="shrink-0 row-center gap-1 px-2 py-1 border-b border-line bg-bg-elevated">
+      <div class="optik-toolbar overflow-x-auto no-scrollbar">
         <Show when={!layout.wide()}>
           <button type="button" class="chip shrink-0" onClick={() => setTab('tree')}>
             ‹ 结构
@@ -727,7 +729,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
             <button
               type="button"
               class="chip shrink-0"
-              classList={{ 'bg-accent text-accent-fg': detailTab() === id }}
+              aria-pressed={detailTab() === id}
               onClick={() => setTab(id)}
             >
               {label}
@@ -757,7 +759,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
         <Show when={detailTab() === 'attrs'}>
           <For each={attributes()}>
             {([name, value]) => (
-              <div class="px-3 py-1.5 border-b border-line selectable wrap-anywhere font-mono">
+              <div class="optik-section border-b border-line selectable wrap-anywhere font-mono">
                 <span style={{ color: 'var(--optik-token-attr)' }}>{name}</span>
                 <span class="text-fg-tertiary"> = </span>
                 <span style={{ color: 'var(--optik-token-string)' }}>{value || '""'}</span>
@@ -774,16 +776,16 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
         <Show when={detailTab() === 'style'}>
           <Show when={boxModel()}>
             {(box) => (
-              <div class="px-3 py-2 border-b border-line">
+              <div class="optik-section border-b border-line">
                 <div class="font-600 text-fg-secondary mb-1.5 not-selectable">盒模型</div>
                 {/* 三层嵌套框，从外到内是 margin / border / padding，中心是内容尺寸。 */}
-                <div class="p-2 text-center bg-[rgba(246,178,107,0.25)] rounded-sm not-selectable">
+                <div class="optik-box text-center not-selectable">
                   <div class="text-fg-secondary">外边距 {box().margin.join(' / ')}</div>
-                  <div class="p-2 mt-1 bg-[rgba(255,229,153,0.35)] rounded-sm">
+                  <div class="optik-box-border">
                     <div class="text-fg-secondary">边框 {box().border.join(' / ')}</div>
-                    <div class="p-2 mt-1 bg-[rgba(147,196,125,0.3)] rounded-sm">
+                    <div class="optik-box-padding">
                       <div class="text-fg-secondary">内边距 {box().padding.join(' / ')}</div>
-                      <div class="p-2 mt-1 bg-[rgba(111,168,220,0.35)] rounded-sm font-mono">
+                      <div class="optik-box-content font-mono">
                         {box().width} × {box().height}
                       </div>
                     </div>
@@ -796,12 +798,12 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
           <For each={styles()}>
             {(group) => (
               <div class="border-b border-line">
-                <div class="px-3 py-1.5 bg-bg-elevated font-600 text-fg-secondary not-selectable">
+                <div class="optik-group not-selectable">
                   {group.title}
                 </div>
                 <For each={group.entries}>
                   {([property, value]) => (
-                    <div class="px-3 py-1 selectable wrap-anywhere font-mono">
+                    <div class="optik-style-line selectable wrap-anywhere font-mono">
                       <span style={{ color: 'var(--optik-token-key)' }}>{property}</span>
                       <span class="text-fg-tertiary">: </span>
                       <span>{value}</span>
@@ -815,7 +817,7 @@ export function ElementPanel(props: { copier: CopyController }): JSX.Element {
 
         <Show when={detailTab() === 'html' && selected()}>
           {(node) => (
-            <div class="p-2">
+            <div class="optik-section">
               <StructuredTextView
                 text={node().outerHTML}
                 languageHint="html"

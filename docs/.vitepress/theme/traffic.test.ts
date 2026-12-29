@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { serializeHar } from '../../../packages/core/src/har'
-import { failed, parseHar, preview, sample, size } from './traffic'
+import { failed, parseHar, preview, requestFilter, sample, size } from './traffic'
 
 const archive = (...entries: unknown[]) => JSON.stringify({ log: { version: '1.2', entries } })
 const entry = {
@@ -11,6 +11,12 @@ const entry = {
 }
 
 describe('workspace HAR inspector', () => {
+  it('matches method, status and URL terms together regardless of order', () => {
+    expect(sample.filter(requestFilter('  SESSION  401 post ')).map(row => row.name)).toEqual(['session'])
+    expect(sample.filter(requestFilter('session 200 post'))).toEqual([])
+    expect(sample.filter(requestFilter('  '))).toHaveLength(sample.length)
+  })
+
   it('reads Optik exports without restoring omitted bodies or redacted headers', () => {
     const [row] = parseHar(serializeHar([{
       id: 'a', method: 'GET', url: 'https://shop.example/api/cart', origin: 'https://shop.example',

@@ -79,14 +79,14 @@ function formatBytes(bytes: number): string {
 /**
  * 一行「标签 + 值」。
  *
- * 标签列宽度写死，是为了让整个面板里所有的值都从同一条竖线开始——
+ * 同一视口共用标签列宽度，是为了让整个面板里所有的值都从同一条竖线开始——
  * 几十行长短不一的标签各自撑开宽度的话，值那一列会像锯齿一样错开。
- * 112px 是按最长的标签（9 个中文字 @12px）量的，改标签文案时要一起看。
+ * 小屏允许标签折行，宽屏留出完整的字段名宽度。
  */
 function Row(props: { label: string; value: JSX.Element }): JSX.Element {
   return (
-    <div class="flex gap-3 px-3 py-1.5 border-b border-line">
-      <span class="shrink-0 w-28 leading-5 text-fg-secondary not-selectable">{props.label}</span>
+    <div class="optik-property">
+      <span class="shrink-0 leading-5 text-fg-secondary not-selectable">{props.label}</span>
       <span class="flex-1 min-w-0 selectable wrap-anywhere font-mono leading-5">{props.value}</span>
     </div>
   );
@@ -95,7 +95,7 @@ function Row(props: { label: string; value: JSX.Element }): JSX.Element {
 function Group(props: { title: string; children: JSX.Element }): JSX.Element {
   return (
     <>
-      <div class="px-3 py-1.5 bg-bg-elevated font-600 text-fg-secondary not-selectable border-b border-line">
+      <div class="optik-group not-selectable">
         {props.title}
       </div>
       {props.children}
@@ -195,7 +195,7 @@ export function SystemPanel(props: {
 
   return (
     <div class="flex flex-col h-full min-h-0">
-      <div class="shrink-0 row-center gap-2 px-2 py-1.5 border-b border-line bg-bg-elevated not-selectable">
+      <div class="optik-toolbar not-selectable">
         <button type="button" class="chip" onClick={() => setVersion((n) => n + 1)}>
           刷新
         </button>
@@ -221,15 +221,14 @@ export function SystemPanel(props: {
           常驻位置留给随时要用的（关闭），低频设置收进这里，需要时找得到就够了。
         */}
         <Group title="设置">
-          <div class="row-center gap-3 px-3 py-1.5 border-b border-line">
-            <span class="shrink-0 w-28 leading-5 text-fg-secondary not-selectable">外观</span>
+          <div class="optik-property items-center">
+            <span class="shrink-0 leading-5 text-fg-secondary not-selectable">外观</span>
             <div class="flex-1 min-w-0 row-center gap-1">
               <For each={THEME_OPTIONS}>
                 {(option) => (
                   <button
                     type="button"
                     class="chip"
-                    classList={{ 'bg-accent text-accent-fg': props.theme === option.id }}
                     aria-pressed={props.theme === option.id}
                     onClick={() => props.onThemeChange(option.id)}
                   >

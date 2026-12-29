@@ -38,6 +38,16 @@ class FakePointerEvent extends Event {
 }
 
 describe('mount lifecycle', () => {
+  it('keeps panel sizing independent of host rem scaling, including touch controls', () => {
+    mount({ capture: NO_CAPTURE, defaultOpen: true });
+    const shadow = document.querySelector('[data-optik-root]')!.shadowRoot!;
+    const css = Array.from(shadow.querySelectorAll('style'), (style) => style.textContent).join('');
+    expect(css).toMatch(/--optik-body:\s*14px/);
+    expect(css).toMatch(/--optik-control:\s*36px/);
+    expect(css).toMatch(/--optik-control:\s*44px/);
+    expect(css).not.toMatch(/\drem\b/);
+  });
+
   it('deduplicates live mounts and keeps destroy idempotent across a remount', () => {
     const first = mount({ capture: NO_CAPTURE });
     expect(mount({ capture: NO_CAPTURE })).toBe(first);

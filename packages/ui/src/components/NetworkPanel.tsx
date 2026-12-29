@@ -308,11 +308,11 @@ function Section(props: {
 }): JSX.Element {
   return (
     <div class="border-b border-line">
-      <div class="row-center justify-between px-3 py-2 bg-bg-elevated not-selectable">
+      <div class="optik-group row-center justify-between not-selectable">
         <span class="font-600 text-fg-secondary">{props.title}</span>
         {props.action}
       </div>
-      <div class="px-3 py-2">{props.children}</div>
+      <div class="optik-section">{props.children}</div>
     </div>
   );
 }
@@ -440,7 +440,7 @@ function RequestDetail(props: {
   const layout = useLayout();
   return (
     <div class="flex flex-col h-full min-h-0">
-      <div class="shrink-0 row-center gap-2 px-2 py-1.5 border-b border-line bg-bg-elevated">
+      <div class="optik-toolbar">
         {/* 分栏时列表就在左边，「返回」没有去处，只保留关闭 */}
         <Show
           when={layout.wide()}
@@ -452,14 +452,14 @@ function RequestDetail(props: {
         >
           <button
             type="button"
-            class="chip shrink-0 text-fg-tertiary"
+            class="optik-tool text-fg-tertiary"
             aria-label="关闭详情"
             onClick={props.onBack}
           >
-            ✕
+            <Icon name="close" />
           </button>
         </Show>
-        <span class="flex-1 min-w-0 truncate not-selectable">{props.record.name}</span>
+        <span class="flex-1 min-w-0 truncate not-selectable font-600">{props.record.name}</span>
         {/*
           详情头上只留一颗复制按钮，复制的是整份详情。
           原来这里并排放着「cURL」和「全部」两颗——两颗都是复制，
@@ -661,7 +661,7 @@ function RequestRow(props: {
       <button
         type="button"
         class="flex-1 min-w-0 text-left not-selectable active:bg-bg-sunken"
-        classList={{ 'px-2': props.dense, 'px-3 py-2': !props.dense }}
+        classList={{ 'py-2': !props.dense }}
         aria-current={props.selected ? 'true' : undefined}
         onClick={props.onSelect}
       >
@@ -669,10 +669,10 @@ function RequestRow(props: {
           when={props.dense}
           fallback={
             <>
-              <div class="row-center gap-1.5">
+              <div class="row-center flex-wrap gap-1.5">
                 <KindBadge kind={props.kind} />
-                <span class="font-mono text-fg-secondary shrink-0">{props.record.method}</span>
-                <span class={`font-mono shrink-0 ${statusClass(props.record)}`}>
+                <span class="text-fg-secondary shrink-0">{props.record.method}</span>
+                <span class={`shrink-0 ${statusClass(props.record)}`}>
                   {statusText(props.record)}
                 </span>
                 {/*
@@ -698,14 +698,14 @@ function RequestRow(props: {
           }
         >
           <div
-            class="grid items-center gap-2 font-mono h-6"
+            class="grid items-center gap-2"
             style={{ 'grid-template-columns': props.narrowColumns ? NARROW_COLUMNS : WIDE_COLUMNS }}
           >
             {/* 分类列打头且永不折叠：列表最先要回答的问题是「这条是不是接口」。 */}
             <KindBadge kind={props.kind} />
             <span class="truncate">
               {props.record.name}
-              <span class="text-fg-tertiary"> {props.record.origin}</span>
+              <span class="optik-origin text-fg-tertiary"> {props.record.origin}</span>
             </span>
             <span class={`truncate ${statusClass(props.record)}`}>{statusText(props.record)}</span>
             <Show when={!props.narrowColumns}>
@@ -800,9 +800,9 @@ export function NetworkPanel(props: {
   });
 
   const list = (
-    <div class="flex flex-col h-full min-h-0">
-      <div class="shrink-0 border-b border-line bg-bg-elevated">
-        <div class="row-center gap-1.5 px-2 py-1.5">
+    <div class="optik-network-list flex flex-col h-full min-h-0">
+      <div class="optik-list-tools">
+        <div class="row-center">
           <input
             class="field flex-1"
             type="search"
@@ -820,11 +820,13 @@ export function NetworkPanel(props: {
           <button
             type="button"
             class="chip shrink-0"
-            classList={{ 'bg-accent text-accent-fg': onlyFailed() }}
             aria-pressed={onlyFailed()}
             onClick={() => setOnlyFailed(!onlyFailed())}
           >
             仅失败
+          </button>
+          <button type="button" class="chip shrink-0 text-danger" onClick={props.store.clearRequests}>
+            清空
           </button>
         </div>
         {/*
@@ -837,13 +839,12 @@ export function NetworkPanel(props: {
           刚瞄准的那个 chip 就跑掉了。位置固定比少滑两下值钱。
           空档保留可点——点进去看到「没有匹配的请求」，本身就是个明确的答案。
       */}
-        <div class="row-center gap-1 px-2 pb-1.5">
+        <div class="optik-kinds row-center">
           <div class="relative flex-1 min-w-0">
             <div class="row-center gap-1 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 class="chip shrink-0 gap-1"
-                classList={{ 'bg-accent text-accent-fg': kindFilter() === null }}
                 aria-pressed={kindFilter() === null}
                 onClick={() => setKindFilter(null)}
               >
@@ -858,7 +859,6 @@ export function NetworkPanel(props: {
                     type="button"
                     class="chip shrink-0 gap-1"
                     classList={{
-                      'bg-accent text-accent-fg': kindFilter() === kind,
                       // 没抓到过的档位压暗，一眼能看出这一屏的流量都落在哪几档
                       'text-fg-tertiary': kindFilter() !== kind && !counts()[kind],
                     }}
@@ -876,19 +876,18 @@ export function NetworkPanel(props: {
             {/* 横向滚动条是隐藏的，没有这道渐变看不出右边还有档位 */}
             <div class="optik-fade-right" />
           </div>
-          {/* 「清空」留在滚动区外：它要是跟着滑走，想清空得先滑到头 */}
         </div>
         <div class="optik-network-tools">
-          <select class="field" aria-label="请求排序" value={order()} onChange={(event) => setOrder(event.currentTarget.value)}>
-            <option value="oldest">时间顺序</option>
-            <option value="latest">最新优先</option>
-            <option value="slowest">最慢优先</option>
-            <option value="largest">最大优先</option>
-          </select>
-          <span class="flex-1 truncate" title={summary()}>{summary()}</span>
-          <button type="button" class="chip shrink-0" onClick={props.store.clearRequests}>
-            清空
-          </button>
+          <label class="optik-order">
+            <select class="field" aria-label="请求排序" value={order()} onChange={(event) => setOrder(event.currentTarget.value)}>
+              <option value="oldest">时间顺序</option>
+              <option value="latest">最新优先</option>
+              <option value="slowest">最慢优先</option>
+              <option value="largest">最大优先</option>
+            </select>
+            <Icon name="down" size={16} />
+          </label>
+          <span>{summary()}</span>
           <div class="shrink-0 row-center gap-1 text-fg-tertiary" title="默认脱敏后复制 HAR 1.2">
             <span>HAR</span>
             <CopyButton
@@ -905,9 +904,9 @@ export function NetworkPanel(props: {
       <div class="flex-1 min-h-0 overflow-y-auto [overscroll-behavior:contain] [-webkit-overflow-scrolling:touch]">
         {/* 表头只在紧凑模式出现：舒适模式的卡片没有列可对齐 */}
         <Show when={layout.dense() && visible().length > 0}>
-          <div class="optik-thead flex items-center h-6 text-fg-tertiary not-selectable">
+          <div class="optik-thead flex items-center text-fg-tertiary not-selectable">
             <div
-              class="flex-1 min-w-0 grid items-center gap-2 px-2"
+              class="flex-1 min-w-0 grid items-center gap-2"
               style={{ 'grid-template-columns': narrowColumns() ? NARROW_COLUMNS : WIDE_COLUMNS }}
             >
               <span>类型</span>
@@ -919,7 +918,7 @@ export function NetworkPanel(props: {
               </Show>
             </div>
             {/* 对齐行尾的复制列，宽度必须和 copy-col 一致 */}
-            <span class="shrink-0 w-12 text-center">复制</span>
+            <span class="shrink-0 text-center">复制</span>
           </div>
         </Show>
 

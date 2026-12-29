@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-29
+
+### Changed
+
+- The documentation opens on the network inspector. Filter sample traffic, import a local HAR file and inspect individual requests without leaving the workspace.
+- The embedded panel, documentation and device playground now share type sizes, line heights, spacing and control heights. Compact toolbars adapt to the available width, with larger targets on touch screens.
+
+### Fixed
+
+- Kept text legible on selected DOM nodes in dark mode and preserved panel dimensions on pages with custom root font sizes.
+- The workspace now matches combined method, URL and status filters such as `POST 401` in any order.
+- Aligned sidebar links and buttons, localized the Chinese search controls and kept narrow screens readable without shrinking table text.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added
@@ -156,7 +169,8 @@ First release.
 - **Full restoration**: `destroy()` restores every hook from its original property descriptor
 - Three build outputs: ESM, CJS, and a single-file IIFE (~46 KB gzipped)
 
-[Unreleased]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Moresyl/optik-sol/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/Moresyl/optik-sol/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Moresyl/optik-sol/compare/v0.4.0...v0.4.1

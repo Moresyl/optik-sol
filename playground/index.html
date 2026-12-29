@@ -22,17 +22,18 @@
     </aside>
     <main>
       <header>
-        真机验证台
+        <h1>真机验证台</h1>
         <button type="button" id="open">打开调试面板</button>
       </header>
       <div class="content">
-        <h1>今天想验证什么？</h1>
-        <label class="search">
-          <i data-icon="search"></i>
-          <input type="search" id="query" aria-label="搜索场景" placeholder="搜索场景，例如循环引用、fetch 或存储" autocomplete="off" />
-          <kbd>Ctrl K</kbd>
-        </label>
-        <div id="count" role="status"></div>
+        <div class="toolbar">
+          <label class="search">
+            <i data-icon="search"></i>
+            <input type="search" id="query" aria-label="搜索场景" placeholder="搜索场景" autocomplete="off" />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <div id="count" role="status"></div>
+        </div>
         <section><h2>日志</h2><div class="grid" id="logs"></div></section>
         <section><h2>复杂值</h2><div class="grid" id="values"></div></section>
         <section><h2>错误</h2><div class="grid" id="errors"></div></section>

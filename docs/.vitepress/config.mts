@@ -5,7 +5,33 @@ const base = process.env['DOCS_BASE'] ?? '/optik-sol/';
 const sharedTheme = {
   logo: '/optik-mark.svg',
   siteTitle: 'Optik Sol',
-  search: { provider: 'local' as const },
+  search: {
+    provider: 'local' as const,
+    options: {
+      locales: {
+        root: {
+          translations: {
+            button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+            modal: {
+              displayDetails: '显示详细结果',
+              resetButtonTitle: '清空搜索',
+              backButtonTitle: '关闭搜索',
+              noResultsText: '没有找到相关内容',
+              footer: {
+                selectText: '选择',
+                selectKeyAriaLabel: '回车键',
+                navigateText: '切换结果',
+                navigateUpKeyAriaLabel: '向上键',
+                navigateDownKeyAriaLabel: '向下键',
+                closeText: '关闭',
+                closeKeyAriaLabel: '退出键',
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   socialLinks: [{ icon: 'github' as const, link: 'https://github.com/Moresyl/optik-sol' }],
   externalLinkIcon: true,
 };
@@ -54,7 +80,7 @@ export default defineConfig({
           { text: 'API', link: '/reference/api', activeMatch: '/reference/' },
           { text: '架构', link: '/concepts/architecture', activeMatch: '/concepts/' },
           { text: '能力对比', link: '/comparison' },
-          { text: 'v0.5.0', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.0' },
+          { text: 'v0.5.1', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.1' },
         ],
         sidebar: {
           '/guide/': [
@@ -158,7 +184,7 @@ export default defineConfig({
           { text: 'API', link: '/en/reference/api', activeMatch: '/en/reference/' },
           { text: 'Architecture', link: '/en/concepts/architecture', activeMatch: '/en/concepts/' },
           { text: 'Comparison', link: '/en/comparison' },
-          { text: 'v0.5.0', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.0' },
+          { text: 'v0.5.1', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.1' },
         ],
         sidebar: {
           '/en/guide/': [

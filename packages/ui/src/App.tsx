@@ -398,7 +398,7 @@ export function App(props: AppProps): JSX.Element {
           <div class="optik-sidebar">
             <Show when={desktop()}>
               <div class="optik-brand">
-                <Show when={!collapsed()}><Icon name="logo" size={25} />Optik Sol</Show>
+                <Show when={!collapsed()}><Icon name="logo" size={26} />Optik Sol</Show>
                 <button type="button" class="optik-tool" aria-label={collapsed() ? '展开侧栏' : '收起侧栏'}
                   title={collapsed() ? '展开侧栏' : '收起侧栏'} aria-expanded={!collapsed()} onClick={toggleSidebar}>
                   <Icon name="sidebar" />

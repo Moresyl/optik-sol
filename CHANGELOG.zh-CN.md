@@ -6,6 +6,19 @@
 
 ## [未发布]
 
+## [0.5.1] - 2026-12-29
+
+### 改进
+
+- 文档首页直接打开网络请求工作台，可以筛选示例流量、导入本地 HAR 文件并查看单条请求详情。
+- 嵌入式面板、文档和真机验证台共用字号、行高、间距和控件高度。工具栏根据可用宽度重排，触屏设备使用更大的点击区域。
+
+### 修复
+
+- 修复深色模式下元素树选中行难以辨认的问题，避免宿主页面的根字号影响调试面板尺寸。
+- 修复首页组合筛选漏掉请求的问题。方法、地址和状态码可以按任意顺序输入，例如 `POST 401`。
+- 对齐侧栏链接和按钮，补齐中文搜索提示，窄屏表格保留正文字号。
+
 ## [0.5.0] - 2026-12-29
 
 ### 新增
@@ -157,7 +170,8 @@
 - **完整还原**：`destroy()` 按原始属性描述符逐一还原所有插桩
 - 产物三份：ESM、CJS、单文件 IIFE（gzip 约 46 KB）
 
-[未发布]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...HEAD
+[未发布]: https://github.com/Moresyl/optik-sol/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/Moresyl/optik-sol/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Moresyl/optik-sol/compare/v0.4.0...v0.4.1

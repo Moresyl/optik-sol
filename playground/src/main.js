@@ -74,7 +74,7 @@ optik.use({
   label: '示例插件',
   render(context) {
     const root = document.createElement('div');
-    root.style.cssText = 'padding:12px;font-size:13px;line-height:1.6';
+    root.style.padding = 'var(--inset)';
     root.innerHTML = `
       <p>插件拿到的是完整的内核实例，也复用了面板的复制能力
       （在非 HTTPS 环境下同样保证复制成功）。</p>`;
@@ -83,7 +83,7 @@ optik.use({
     button.type = 'button';
     button.textContent = '复制当前全部日志';
     button.style.cssText =
-      'min-height:44px;padding:0 12px;margin-top:8px;border-radius:8px;' +
+      'min-height:var(--optik-control);padding:0 12px;margin-top:12px;border-radius:var(--optik-radius);' +
       'border:1px solid var(--optik-border);background:var(--optik-bg-elevated);color:inherit';
     button.onclick = () => {
       const text = context.kernel.log

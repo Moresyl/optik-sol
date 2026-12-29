@@ -20,6 +20,14 @@ export interface RequestRow {
 }
 
 export const failed = (row: RequestRow) => row.status === 0 || row.status >= 400
+export function requestFilter(query: string) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  return (row: RequestRow) => {
+    if (!terms.length) return true
+    const text = [row.method, row.status, row.url, row.reason].join(' ').toLowerCase()
+    return terms.every(term => text.includes(term))
+  }
+}
 export function size(bytes: number) {
   if (bytes < 0) return '—'
   if (bytes < 1024) return bytes + ' B'

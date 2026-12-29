@@ -28,10 +28,6 @@ if (window === window.top || window.origin !== 'null') {
     }
     .optik-sidebar, .optik-header, .optik-handle { display: none; }
     #optik-active-panel { height: 100%; }
-    .optik-shell .optik-composer {
-      width: 100%; border: 0; border-top: 1px solid var(--optik-border);
-      box-shadow: none; border-radius: 0; margin: 0; padding: 6px 12px;
-    }
   `;
   const host = document.querySelector('[data-optik-root]');
   host.shadowRoot.append(style);

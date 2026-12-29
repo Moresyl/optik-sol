@@ -377,7 +377,6 @@ export function StructuredTextView(props: StructuredTextProps): JSX.Element {
           <button
             type="button"
             class="chip shrink-0"
-            classList={{ 'bg-accent text-accent-fg': mode() === 'tree' }}
             aria-pressed={mode() === 'tree'}
             onClick={() => setMode('tree')}
           >
@@ -386,7 +385,6 @@ export function StructuredTextView(props: StructuredTextProps): JSX.Element {
           <button
             type="button"
             class="chip shrink-0"
-            classList={{ 'bg-accent text-accent-fg': mode() === 'code' }}
             aria-pressed={mode() === 'code'}
             onClick={() => setMode('code')}
           >

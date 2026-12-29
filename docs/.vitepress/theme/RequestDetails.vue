@@ -46,7 +46,7 @@ async function copy(text: string, field: string) {
   <aside class="os-detail" :class="{ 'os-fail': failed(row) }" :aria-label="tr('请求详情','Request details')" @keydown.esc="$emit('close')">
     <div class="os-detail-title">
       <h2 :title="row.name">{{ row.name }}</h2>
-      <button type="button" class="os-icon" :title="tr('关闭详情','Close details')" @click="$emit('close')"><Glyph name="close" :size="18" /></button>
+      <button type="button" class="os-icon" :title="tr('关闭详情','Close details')" @click="$emit('close')"><Glyph name="close" /></button>
     </div>
     <div class="os-tabs">
       <button v-for="[id,label] in tabs" :key="id" type="button" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>

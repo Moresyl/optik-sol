@@ -145,11 +145,11 @@ onUnmounted(() => {
     <button v-if="drawer" type="button" class="os-scrim" tabindex="-1" :aria-label="tr('关闭侧栏','Close sidebar')" @click="toggleNav"></button>
     <aside class="os-side" :inert="!sidebar">
       <div class="os-top">
-        <a :href="doc('/')" class="os-logo"><Glyph name="logo" :size="29" />Optik Sol</a>
+        <a :href="doc('/')" class="os-logo"><Glyph name="logo" :size="26" />Optik Sol</a>
         <button type="button" class="os-icon os-toggle" :title="tr('收起侧栏','Close sidebar')" @click="toggleNav"><Glyph name="sidebar" /></button>
       </div>
       <form class="os-search" role="search" @submit.prevent="submit">
-        <Glyph name="search" :size="18" />
+        <Glyph name="search" />
         <input ref="input" v-model="query" autocomplete="off" spellcheck="false"
           role="combobox" aria-autocomplete="list" :aria-expanded="!!query.trim()"
           :aria-controls="query.trim() ? 'os-results' : undefined"
@@ -176,14 +176,14 @@ onUnmounted(() => {
       </nav>
       <div class="os-utility">
         <a class="os-repo" :href="github" target="_blank" rel="noopener">
-          <Glyph name="github" :size="19" />GitHub <small>v{{ version }}</small><Glyph name="external" :size="15" />
+          <Glyph name="github" />GitHub <small>v{{ version }}</small><Glyph name="external" :size="16" />
         </a>
         <div>
           <a :href="withBase(en ? '/' : '/en/')" :hreflang="en ? 'zh-CN' : 'en'">
-            <Glyph name="language" :size="19" />{{ tr('English','中文') }}
+            <Glyph name="language" />{{ tr('English','中文') }}
           </a>
           <button type="button" class="os-icon" :title="isDark ? tr('切换浅色','Light mode') : tr('切换深色','Dark mode')" @click="isDark = !isDark">
-            <Glyph :name="isDark ? 'sun' : 'moon'" :size="19" />
+            <Glyph :name="isDark ? 'sun' : 'moon'" />
           </button>
         </div>
       </div>
@@ -200,10 +200,10 @@ onUnmounted(() => {
           <div class="os-head-actions">
             <button v-if="active === 'network'" type="button" class="os-btn os-upload" :aria-label="tr('导入 HAR','Import HAR')"
               :title="tr('在本地打开 HAR 文件','Open a local HAR file')" @click="network?.chooseFile()">
-              <Glyph name="upload" :size="17" /><span>{{ tr('导入 HAR','Import HAR') }}</span>
+              <Glyph name="upload" /><span>{{ tr('导入 HAR','Import HAR') }}</span>
             </button>
             <button type="button" class="os-btn os-primary" @click="show('install')">
-              <Glyph name="code" :size="17" />{{ tr('接入项目','Install') }}
+              <Glyph name="code" />{{ tr('接入项目','Install') }}
             </button>
           </div>
         </template>
@@ -225,7 +225,7 @@ onUnmounted(() => {
             <h3>{{ label }}</h3>
             <div class="os-snippet"><pre><code>{{ text }}</code></pre>
               <button type="button" class="os-icon" :aria-label="tr('复制','Copy ') + label" @click="copy(text)">
-                <Glyph :name="copied === text ? 'check' : 'copy'" :size="17" />
+                <Glyph :name="copied === text ? 'check' : 'copy'" />
               </button>
             </div>
           </div>

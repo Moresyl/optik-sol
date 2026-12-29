@@ -65,6 +65,19 @@ describe('ElementPanel live DOM updates', () => {
     return shadow;
   }
 
+  it('marks only the current element in the tree and exposes its selection', () => {
+    const shadow = mountPanel();
+    const [first, second] = shadow.querySelectorAll<HTMLButtonElement>(
+      '.optik-element-row button:not([aria-expanded])',
+    );
+    first!.click();
+    expect(first!.getAttribute('aria-current')).toBe('true');
+    expect(first!.parentElement?.dataset.selected).toBe('true');
+    second!.click();
+    expect(first!.hasAttribute('aria-current')).toBe(false);
+    expect(shadow.querySelector('[data-selected="true"] button[aria-current="true"]')).toBe(second);
+  });
+
   it('batches host-page mutations and ignores mutations inside Optik', () => {
     const shadow = mountPanel();
     expect(FakeMutationObserver.latest.observe).toHaveBeenCalledWith(

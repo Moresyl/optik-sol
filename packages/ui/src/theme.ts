@@ -8,16 +8,14 @@
  *  3. 关键帧、滚动条隐藏等原子类覆盖不到的规则
  */
 
+import metrics from './metrics.css?inline';
+
 export const BASE_STYLES = /* css */ `
+${metrics}
 :host {
-  --optik-font: "OpenAI Sans", -apple-system-body, ui-sans-serif, -apple-system,
-    system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, "PingFang SC",
-    "Microsoft YaHei", sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
-  --optik-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --optik-bg: #fff;
   --optik-bg-elevated: #f9f9f9;
   --optik-bg-sunken: #ededed;
-  --optik-composer: #fff;
   --optik-border: rgba(0,0,0,.09);
   --optik-border-strong: rgba(0,0,0,.18);
   --optik-text: #171717;
@@ -54,10 +52,10 @@ export const BASE_STYLES = /* css */ `
   /* 宿主页面的继承样式在这里被彻底截断，我们的样式同样出不去 */
   all: initial;
   font-family: var(--optik-font);
-  font-size: 14px;
+  font-size: var(--optik-body);
   font-feature-settings: "calt" off;
   color-scheme: light;
-  line-height: 20px;
+  line-height: var(--optik-line);
   color: var(--optik-text);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -68,7 +66,6 @@ export const BASE_STYLES = /* css */ `
   --optik-bg: #212121;
   --optik-bg-elevated: #181818;
   --optik-bg-sunken: #353535;
-  --optik-composer: #303030;
   --optik-border: rgba(255,255,255,.10);
   --optik-border-strong: rgba(255,255,255,.22);
   --optik-text: #f3f3f3;
@@ -145,6 +142,10 @@ select:focus-visible,
 }
 
 button { cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+strong, b { font-weight: 600; }
+code, kbd, pre, samp { font-family: var(--optik-mono); }
+input::placeholder, textarea::placeholder { color: var(--optik-text-tertiary); opacity: 1; }
 
 /* 值着色：由 data-type / data-subtype 驱动，原子类无法表达 */
 [data-type='string']    { color: var(--optik-token-string); }
@@ -245,14 +246,12 @@ button { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* 徽章不自己定字号，跟着面板那一个 13px 走。
-     高度随之从 14px 提到 18px：13px 的中文字身框就是 13px 高，
-     留 14px 会把「接口」两个字的上下缘切掉。 */
-  height: 18px;
+  min-height: var(--optik-line);
+  font-size: var(--optik-caption);
   padding: 0 4px;
   border-radius: 3px;
   font-family: var(--optik-font);
-  line-height: 1;
+  line-height: var(--optik-line);
   letter-spacing: 0;
   white-space: nowrap;
   background: var(--optik-bg-sunken);
@@ -283,7 +282,7 @@ button { cursor: pointer; }
   bottom: 0;
   width: 20px;
   pointer-events: none;
-  background: linear-gradient(to right, transparent, var(--optik-bg-elevated));
+  background: linear-gradient(to right, transparent, var(--optik-bg));
 }
 
 /* 表头：紧凑模式下的列标题，滚动时钉在顶部 */

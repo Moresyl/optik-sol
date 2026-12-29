@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch, nextTick } from 'vue'
 import Glyph from './Glyph.vue'
 import RequestDetails from './RequestDetails.vue'
-import { sample, parseHar, failed, size, ms, type RequestRow } from './traffic'
+import { sample, parseHar, failed, requestFilter, size, ms, type RequestRow } from './traffic'
 import './network.css'
 
 const props = defineProps<{ en: boolean }>()
@@ -32,11 +32,11 @@ const columns = computed(() => [
   ['bytes', tr('大小','Size')], ['duration', tr('耗时','Time')], ['start', tr('瀑布图','Waterfall')],
 ] as const)
 const visible = computed(() => {
-  const term = query.value.trim().toLowerCase()
+  const matches = requestFilter(query.value)
   const key = order.value
   return rows.value.filter(row => {
     if (group.value === 'failed' ? !failed(row) : group.value !== 'all' && row.kind !== group.value) return false
-    return !term || (row.method + ' ' + row.url + ' ' + row.status).toLowerCase().includes(term)
+    return matches(row)
   }).sort((a, b) => {
     const v = a[key], w = b[key]
     return (v < w ? -1 : v > w ? 1 : 0) * (descending.value ? -1 : 1)
@@ -112,7 +112,7 @@ defineExpose({ chooseFile: () => file.value?.click() })
       <div class="os-list">
         <div class="os-toolbar">
           <label class="os-filter">
-            <Glyph name="filter" :size="17" />
+            <Glyph name="filter" />
             <input v-model="query" type="search" :placeholder="tr('筛选请求','Filter requests')" :aria-label="tr('筛选请求','Filter requests')" @keydown.esc="query = ''" />
           </label>
           <div class="os-kinds">
@@ -120,8 +120,8 @@ defineExpose({ chooseFile: () => file.value?.click() })
               :aria-pressed="id === group" @click="group = id">{{ label }}</button>
           </div>
           <div class="os-list-actions">
-            <button type="button" class="os-icon" :title="tr('重新加载示例','Reload example')" @click="load(sample)"><Glyph name="replay" :size="18" /></button>
-            <button type="button" class="os-icon" :disabled="!rows.length" :title="tr('清空请求','Clear requests')" @click="load([])"><Glyph name="trash" :size="17" /></button>
+            <button type="button" class="os-icon" :title="tr('重新加载示例','Reload example')" @click="load(sample)"><Glyph name="replay" /></button>
+            <button type="button" class="os-icon" :disabled="!rows.length" :title="tr('清空请求','Clear requests')" @click="load([])"><Glyph name="trash" /></button>
           </div>
         </div>
         <div ref="table" class="os-rows">
@@ -130,7 +130,7 @@ defineExpose({ chooseFile: () => file.value?.click() })
               @click="sort(key)" :title="tr('按','Sort by ') + label + tr('排序','')">
               {{ label }}
               <Glyph v-if="order === key && key !== 'start'" name="up" :class="{ flip: descending }" :size="13" />
-              <Glyph v-else-if="key === 'duration'" name="sort" :size="15" />
+              <Glyph v-else-if="key === 'duration'" name="sort" :size="16" />
               <span v-if="key === 'start'">{{ ms(scale) }}</span>
             </button>
           </div>
@@ -141,7 +141,7 @@ defineExpose({ chooseFile: () => file.value?.click() })
               :data-current="active?.id === row.id ? '' : undefined"
               @click="inspect(row)" @keydown.up.prevent="step($event,-1)" @keydown.down.prevent="step($event,1)">
               <span class="os-name" :title="row.url">
-                <Glyph :name="row.kind === 'js' ? 'code' : row.kind === 'other' ? 'doc' : row.kind" :size="17" />
+                <Glyph :name="row.kind === 'js' ? 'code' : row.kind === 'other' ? 'doc' : row.kind" />
                 <span>{{ row.name }}</span>
               </span>
               <span class="os-method">{{ row.method }}</span>

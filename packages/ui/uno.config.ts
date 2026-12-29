@@ -96,30 +96,10 @@ export default defineConfig({
     ...SIZE_THEME,
     lineHeight,
 
-    /**
-     * **整个面板只有一个字号。**
-     *
-     * 原来这里是一整条 10 / 11 / 12 / 13 / 14 / 15 / 17px 的梯度，七档。
-     * 七档的排版梯度是给「有大段正文、需要标题分层」的页面用的；
-     * 这个面板不是那样的东西——它通篇是并排的小控件和一行行等长的记录，
-     * 每一档字号在这里的作用不是建立层级，而是让相邻的两个东西看着不一样高。
-     * 实际后果就是「不是这个按钮大就是另一个按钮大」：
-     * 工具条上「清空」14px、「全部」10px，同一排、同样能点、差三分之一。
-     *
-     * 层级改用别的手段表达——颜色（fg / fg-secondary / fg-tertiary）、
-     * 字重、底色。这几样不改变行高，也就不会让同一行的东西错开。
-     *
-     * 删掉的档位不是留着不用，是**真的删了**：`text-2xs` 这类类名从此生成不出规则，
-     * 哪天有人手滑写回去，元素只会安静地继承 14px，绝不会又冒出第二个字号。
-     */
+    // 组件和文档共用 metrics.css。可编辑文本仅在触屏上放大。
     fontSize: {
-      base: ['14px', '20px'],
-      /**
-       * 唯一的例外，而且不是审美选择：
-       * iOS Safari 在字号 < 16px 的输入框获得焦点时会强制放大整个页面，
-       * 放大之后面板就跑出视口了，用户得手动缩回来。这是平台行为，改不了。
-       */
-      input: ['16px', '22px'],
+      base: ['var(--optik-body)', 'var(--optik-line)'],
+      input: ['var(--optik-input)', 'var(--optik-input-line)'],
     },
 
     /** 圆角同步缩放：控件矮了却留着 8px 圆角，看上去会变成一颗药丸。 */
@@ -189,13 +169,7 @@ export default defineConfig({
   ],
 
   shortcuts: {
-    /**
-     * 主要命中区。原本取 44px（Apple HIG 的最小可点击尺寸），
-     * 经 SCALE 缩放后是 26px——这是刻意压到 HIG 底线以下的取舍：
-     * 面板是给开发者在自己手上用的，不是给终端用户的产品界面，
-     * 密度优先。要调回去改 uno.config.ts 顶部的 SCALE 一个数即可。
-     */
-    'tap-target': 'min-h-11 min-w-11',
+    'tap-target': 'min-h-[var(--optik-control)] min-w-[var(--optik-control)]',
     'row-center': 'flex items-center',
     /**
      * 可选中文本。iOS 上没有这组声明就无法长按选中，也就无从复制——
@@ -205,7 +179,7 @@ export default defineConfig({
     'not-selectable': 'select-none [-webkit-user-select:none]',
     /** 长 token（base64 / 堆栈 / URL）必须能断行，否则会撑出横向滚动。 */
     'wrap-anywhere': '[overflow-wrap:anywhere] break-words whitespace-pre-wrap',
-    btn: 'row-center justify-center gap-1 px-3 min-h-9 rounded-md border border-line bg-bg text-fg text-base font-sans not-selectable cursor-pointer active:bg-bg-sunken disabled:opacity-40',
+    btn: 'row-center justify-center gap-1 px-3 rounded-md border border-line bg-bg text-fg text-base font-sans not-selectable cursor-pointer active:bg-bg-sunken disabled:opacity-40',
     'btn-primary': 'btn bg-accent border-accent text-accent-fg',
     /**
      * 工具条上的按钮。「接口 12」这种带数量的也用它，数字不再降一号字：
@@ -213,47 +187,17 @@ export default defineConfig({
      * 两者字号一旦不同，居中对齐就会让数字看着往下坠——
      * 「这些 0 没有垂直对齐」说的就是这个。同一字号下这个问题不存在。
      */
-    chip: 'row-center justify-center px-2.5 min-h-8 rounded border-none bg-transparent text-fg-secondary text-base font-sans not-selectable cursor-pointer',
-    /**
-     * 单行输入框。高度写死 28px 且**不参与密度缩放**：
-     * text-input 的行高就是 22px（字号 16px 是 iOS 的硬性要求，见 fontSize），
-     * 加上下边框 2px，24px 已经是物理下限。按 min-h-9 缩放只有 22px，
-     * 比行高还矮，浏览器就会把中文的下沿直接切掉。剩下 4px 是留给文字的呼吸。
-     */
-    field: 'min-w-0 px-2.5 min-h-[28px] rounded-md bg-bg border border-line text-input selectable',
-    /**
-     * 无边框的紧凑按钮：满足触控底线、按下有明确反馈。
-     * 复制这类「点完没有页面变化」的操作全靠这一下按压态告诉用户点中了。
-     *
-     * `text-base` 是和 btn / chip 对齐的关键一笔：这三个 shortcut 覆盖了面板里
-     * 所有可点的东西，字号必须同出一处。之前 icon-btn 不带字号——它当初装的是图标，
-     * 字号无所谓——改成放文字之后，每个调用点各自补一个 text-2xs，
-     * 于是「清空」14px、「全部」10px 并排站在同一行工具条上。
-     * 尺寸差三分之一，眼睛第一时间读到的是「这两个不是一类东西」，
-     * 可它们明明都是按钮。
-     */
+    chip: 'row-center justify-center px-2.5 rounded border-none bg-transparent text-fg-secondary text-base font-sans not-selectable cursor-pointer',
+    field: 'min-w-0 px-2.5 rounded-md bg-bg border border-line text-input selectable',
     'icon-btn':
       'row-center justify-center shrink-0 rounded-md border-none bg-transparent text-fg-secondary text-base font-sans not-selectable cursor-pointer active:bg-bg-sunken active:scale-95 transition-transform',
-    /**
-     * 列表行尾那一列常驻的复制按钮。控制台和网络两个面板共用这一条，
-     * 不再各写各的——它们本来就是同一个东西摆在同一个位置，
-     * 之前一个贴顶、一个垂直居中，两个面板来回切的时候按钮会在眼里跳一下。
-     *
-     * **贴顶（items-start）而不是居中**：一条报错展开调用栈之后能有十几行高，
-     * 按钮居中就跟着掉到行的中间去了，一列扫下来高高低低。贴顶则永远在
-     * 每一行的右上角，位置可预测。命中区仍是整行高度（self-stretch）。
-     *
-     * 48px 是按「已复制」量的：14px 三个中文字 39px，两侧各留 4px 余量。
-     * 不分紧凑/舒适两档——同一颗按钮在两种密度下宽窄不一，
-     * 正是「不是这个按钮大就是另一个按钮大」的另一种写法。
-     */
-    'copy-col':
-      'w-12 self-stretch items-start pt-1.5 rounded-none border-l border-line text-fg-tertiary',
+    // 复制按钮在多行日志中保持顶对齐，网络表格里的按钮由行样式居中。
+    'copy-col': 'self-stretch items-start text-fg-tertiary',
   },
 
   // CLI 是按词扫描源码的，代码里出现的 `px`、`ms` 会被当成类名，
   // 命中 padding-x / margin-inline-start，生成两条谁也没用的规则。
-  blocklist: ['px', 'ms'],
+  blocklist: ['px', 'ms', 'me'],
 
   // 这些类名由数据驱动动态拼接，静态扫描看不到，必须显式保留。
   safelist: [
