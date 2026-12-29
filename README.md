@@ -15,7 +15,7 @@ English | [简体中文](README.zh-CN.md)
 
 ---
 
-Optik Sol puts a full debugging console inside any page running on a phone or in a WebView — a single file, roughly 86 KB gzipped for the current build.
+Optik Sol puts a full debugging console inside any page running on a phone or in a WebView — a single file, roughly 84 KB gzipped for the current build.
 
 Compatibility baseline: modern evergreen browsers, iOS 15+, and Android 10+. The package exposes ESM for bundlers and a browser-ready global IIFE for a direct `<script>` tag; no server or runtime dependency is required.
 
@@ -24,10 +24,14 @@ Compatibility baseline: modern evergreen browsers, iOS 15+, and Android 10+. The
 Optik runs in the inspected page and keeps captured data in that page by default. It is a diagnostics surface, not a security sandbox: any script that can execute in the page may be able to read the same evidence. Enable it only in controlled builds, and attach protocol transports only when they are trusted or authenticated.
 
 ```html
-<script src="https://unpkg.com/optik-sol@0.4.2"></script>
+<script src="https://unpkg.com/optik-sol@0.5.0"></script>
 ```
 
 Recording starts the moment the script executes. Drop it in `<head>` and there is no wait for `DOMContentLoaded`: errors and requests fired during page startup are all captured.
+
+[Try the live debugger](https://moresyl.github.io/optik-sol/en/) · [Console benchmark](scripts/bench-console.html)
+
+Collapse the sidebar or maximize the panel on desktop. On phones, swipe the tab strip to switch tools. The console renders at most 80 rows per page and searches and copies across all matching entries. In Network, combine a method, status code and URL fragment, sort by duration or response size, then copy the filtered requests as HAR.
 
 ## Panels
 
@@ -62,7 +66,7 @@ The full reasoning behind these trade-offs is in [DESIGN.md](DESIGN.md).
 ### Script tag
 
 ```html
-<script src="https://unpkg.com/optik-sol@0.4.2" data-theme="dark" data-max-logs="2000"></script>
+<script src="https://unpkg.com/optik-sol@0.5.0" data-theme="dark" data-max-logs="2000"></script>
 ```
 
 | Attribute | Description |
@@ -79,7 +83,7 @@ Once mounted, `window.Optik` is available.
 ### Bundler
 
 ```bash
-npm i optik-sol@0.4.2
+npm i optik-sol@0.5.0
 ```
 
 ```js

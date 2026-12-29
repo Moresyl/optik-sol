@@ -12,8 +12,61 @@
  */
 
 import { mount } from 'optik-sol';
+import { icons } from '../../packages/ui/src/icons.ts';
 
-const optik = mount();
+const optik = mount({
+  theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  log: { maxEntries: 5000 },
+});
+const search = document.querySelector('#query');
+const filters = document.querySelectorAll('[data-section]');
+let category = 'all';
+for (const icon of document.querySelectorAll('[data-icon]')) {
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+    stroke-linecap="round" stroke-linejoin="round"><path d="${icons[icon.dataset.icon]}"/></svg>`;
+}
+const refresh = () => {
+  const terms = search.value.trim().toLowerCase().split(/\s+/);
+  let count = 0;
+  for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.section === category));
+  for (const group of document.querySelectorAll('section')) {
+    const grid = group.querySelector('.grid');
+    const title = group.querySelector('h2').textContent;
+    let matches = 0;
+    for (const button of grid.children) {
+      const label = (title + ' ' + button.textContent).toLowerCase();
+      button.hidden = (category !== 'all' && category !== grid.id) || !terms.every(term => label.includes(term));
+      if (!button.hidden) matches++;
+    }
+    group.hidden = matches === 0;
+    count += matches;
+  }
+  document.querySelector('#count').textContent = count
+    ? `${count} 个场景 · 选择场景后，打开调试面板查看结果`
+    : '没有匹配的场景，试试其他关键词。';
+  document.querySelector('#reset').hidden = count > 0;
+};
+function choose(section) {
+  category = section;
+  search.value = '';
+  refresh();
+  window.scrollTo(0, 0);
+}
+document.querySelector('#open').onclick = () => optik.show(category === 'network' || category === 'storage' ? category : 'console');
+document.querySelector('#connect').onclick = () => document.querySelector('dialog').showModal();
+document.querySelector('#reset').onclick = () => choose('all');
+document.querySelector('.brand').onclick = () => choose('all');
+for (const filter of filters) filter.onclick = () => choose(filter.dataset.section);
+search.oninput = refresh;
+window.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.defaultPrevented
+      && !document.querySelector('dialog').open && !event.composedPath().includes(document.querySelector('[data-optik-root]'))) {
+    event.preventDefault();
+    search.focus();
+    search.select();
+  }
+});
 
 // 一个演示插件：证明插件不需要依赖 Solid，返回原生 DOM 即可。
 optik.use({
@@ -27,6 +80,7 @@ optik.use({
       （在非 HTTPS 环境下同样保证复制成功）。</p>`;
 
     const button = document.createElement('button');
+    button.type = 'button';
     button.textContent = '复制当前全部日志';
     button.style.cssText =
       'min-height:44px;padding:0 12px;margin-top:8px;border-radius:8px;' +
@@ -79,14 +133,17 @@ function renderLan() {
     const input = document.createElement('input');
     input.className = 'addr';
     input.value = entry.url;
+    input.readOnly = true;
+    input.setAttribute('aria-label', `局域网地址 ${index + 1}`);
     input.spellcheck = false;
     input.addEventListener('focus', () => select(index));
     inputs.push(input);
 
     const copy = document.createElement('button');
     copy.className = 'copy';
+    copy.type = 'button';
     copy.textContent = '复制';
-    copy.addEventListener('click', () => {
+    copy.addEventListener('click', async () => {
       input.select();
       input.setSelectionRange(0, input.value.length);
       let ok = false;
@@ -95,7 +152,9 @@ function renderLan() {
       } catch {
         ok = false;
       }
-      if (!ok && navigator.clipboard) navigator.clipboard.writeText(entry.url).catch(() => {});
+      if (!ok && navigator.clipboard) {
+        ok = await navigator.clipboard.writeText(entry.url).then(() => true, () => false);
+      }
       copy.textContent = ok ? '已复制' : '请长按选择';
       setTimeout(() => (copy.textContent = '复制'), 1400);
     });
@@ -125,6 +184,7 @@ function renderLan() {
 /** 往指定分区里挂一个按钮。 */
 function action(section, label, run) {
   const button = document.createElement('button');
+  button.type = 'button';
   button.textContent = label;
   button.onclick = run;
   document.getElementById(section).appendChild(button);
@@ -175,6 +235,10 @@ action('logs', 'count / time', () => {
 
 action('logs', '超长文本（验证换行与选中）', () => {
   console.log('长 token：' + 'eyJhbGciOiJIUzI1NiJ9.'.repeat(20));
+});
+
+action('logs', '5,000 条独立日志', () => {
+  for (let i = 0; i < 5000; i++) optik.kernel.log.ingest({ level: 'log', origin: 'console', args: ['request-' + i] });
 });
 
 // ---- 复杂值 ----------------------------------------------------------------
@@ -363,8 +427,10 @@ action('storage', '写入大量条目', () => {
 });
 
 action('storage', '清空 localStorage', () => {
+  if (!confirm('这将清空当前站点所有 localStorage 数据，确认继续？')) return;
   localStorage.clear();
   console.log('已清空');
 });
 
+refresh();
 console.log('调试台就绪。点击右下角悬浮按钮打开面板。');

@@ -11,6 +11,7 @@ import { render } from 'solid-js/web';
 import { OptikKernel, type KernelOptions } from 'optik-core';
 import { App, type ThemeMode } from './App';
 import { BUILTIN_TABS, createStore, type TabId } from './store';
+import workspaceStyles from './workspace.css?inline';
 import { BASE_STYLES } from './theme';
 import { PluginRegistry, type OptikPlugin } from './plugin';
 import unoStyles from './generated/uno.css?inline';
@@ -94,7 +95,7 @@ export function mount(options: MountOptions = {}): OptikInstance {
     const shadow = host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
-    style.textContent = BASE_STYLES + unoStyles;
+    style.textContent = BASE_STYLES + unoStyles + workspaceStyles;
     shadow.appendChild(style);
 
     const mountPoint = document.createElement('div');

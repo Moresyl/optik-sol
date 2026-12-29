@@ -5,7 +5,7 @@ import solid from 'vite-plugin-solid';
  * 两套产物必须**分两次构建**，不能靠多入口一把出。
  * 多入口时 rollup 会把共享代码抽成公共 chunk，IIFE 产物就变成了「一个壳 + 一个
  * 外部 chunk」——`<script src>` 使用者只会引到那个几百字节的壳，页面直接报错。
- * 单入口 + `inlineDynamicImports` 才能保证是真正的单文件。
+ * 单入口 + `codeSplitting: false` 才能保证是真正的单文件。
  *
  *  - `optik.js` / `optik.cjs`：给打包器用
  *  - `optik.global.js`：单文件 IIFE，挂 `window.Optik` 并自动挂载
@@ -34,7 +34,7 @@ export default defineConfig({
     rollupOptions: {
       external: [],
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
         ...(isGlobal ? { exports: 'default' as const } : {}),
       },
     },

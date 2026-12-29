@@ -206,3 +206,23 @@ describe('mount lifecycle', () => {
     expect(document.querySelector('[data-optik-root]')).toBeNull();
   });
 });
+
+it('uses a collapsible vertical tab list on desktop and preserves the active tool across resizes', () => {
+  vi.stubGlobal('innerWidth', 1280);
+  const app = mount({ capture: NO_CAPTURE, defaultOpen: true });
+  const root = document.querySelector('[data-optik-root]')!.shadowRoot!;
+  const orientation = () => root.querySelector('[role="tablist"]')?.getAttribute('aria-orientation');
+  expect(orientation()).toBe('vertical');
+  root.querySelector<HTMLButtonElement>('[aria-label="收起侧栏"]')!.click();
+  expect(root.querySelector('[aria-label="展开侧栏"]')).toBeTruthy();
+  app.show('network');
+  vi.stubGlobal('innerWidth', 390);
+  window.dispatchEvent(new Event('resize'));
+  expect(orientation()).toBe('horizontal');
+  expect(root.querySelector('[aria-label="展开侧栏"]')).toBeNull();
+  expect(root.querySelector('[aria-label="请求排序"]')).toBeTruthy();
+  vi.stubGlobal('innerWidth', 1280);
+  window.dispatchEvent(new Event('resize'));
+  expect(orientation()).toBe('vertical');
+  expect(root.querySelector('[aria-label="展开侧栏"]')).toBeTruthy();
+});

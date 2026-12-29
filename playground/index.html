@@ -2,123 +2,52 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <!-- viewport-fit=cover 是让 env(safe-area-inset-*) 拿到非零值的前提 -->
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>Optik 调试台</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-      }
-      body {
-        margin: 0;
-        padding: 16px;
-        padding-bottom: calc(120px + env(safe-area-inset-bottom));
-        background: #f5f5f7;
-        color: #1c1c1e;
-        -webkit-text-size-adjust: 100%;
-      }
-      @media (prefers-color-scheme: dark) {
-        body { background: #131315; color: #f2f2f7; }
-        section { background: #1c1c1e !important; }
-        button { background: #2c2c2e !important; color: #f2f2f7 !important; border-color: #3a3a3c !important; }
-      }
-      h1 { font-size: 20px; margin: 0 0 4px; }
-      p.lead { margin: 0 0 16px; font-size: 13px; opacity: 0.6; line-height: 1.5; }
-      section {
-        background: #fff;
-        border-radius: 12px;
-        padding: 12px;
-        margin-bottom: 12px;
-      }
-      h2 { font-size: 14px; margin: 0 0 8px; opacity: 0.7; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-      button {
-        min-height: 44px;
-        padding: 0 12px;
-        font-size: 14px;
-        border: 1px solid rgba(0, 0, 0, 0.12);
-        border-radius: 8px;
-        background: #fafafa;
-        color: inherit;
-        cursor: pointer;
-      }
-      button:active { opacity: 0.6; }
-
-      /* ---- 局域网地址 ---- */
-      #lan:empty { display: none; }
-      #lan { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-      #lan .qr {
-        flex: none;
-        width: 148px; height: 148px;
-        background: #fff;
-        border-radius: 8px;
-        padding: 6px;
-        box-sizing: border-box;
-      }
-      #lan .qr svg { display: block; width: 100%; height: 100%; }
-      #lan .urls { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-      #lan .row { display: flex; gap: 8px; align-items: center; }
-      #lan .addr {
-        flex: 1; min-width: 0;
-        /* 16px 起步：低于这个值 Safari 会在聚焦时强制放大整页 */
-        font: 16px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        padding: 10px;
-        border: 1px solid rgba(0, 0, 0, 0.12);
-        border-radius: 8px;
-        background: #fafafa;
-        color: inherit;
-        text-overflow: ellipsis;
-      }
-      #lan .addr.active { border-color: #0a84ff; background: rgba(10, 132, 255, 0.08); }
-      #lan button.copy { min-height: 44px; flex: none; }
-      #lan .hint { font-size: 12px; opacity: 0.55; line-height: 1.5; }
-      @media (prefers-color-scheme: dark) {
-        #lan .addr { background: #2c2c2e !important; border-color: #3a3a3c !important; }
-        #lan .addr.active { border-color: #4aa3ff !important; background: rgba(74, 163, 255, 0.14) !important; }
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>真机验证台 · Optik Sol</title>
+    <link rel="stylesheet" href="/src/workspace.css" />
   </head>
   <body>
-    <h1>Optik 调试台</h1>
-    <p class="lead">
-      用手机访问下面的局域网地址，点击右下角悬浮按钮打开面板。
-      再下面每个按钮对应一类需要被正确捕获的场景。
-    </p>
-
-    <section>
-      <h2>用手机打开</h2>
+    <aside>
+      <a href="#" class="brand"><i data-icon="logo"></i>Optik Sol</a>
+      <nav aria-label="选择验证场景">
+        <button type="button" data-section="all" aria-pressed="true"><i data-icon="plugin"></i>全部场景</button>
+        <button type="button" data-section="logs"><i data-icon="console"></i>日志</button>
+        <button type="button" data-section="values"><i data-icon="code"></i>复杂值</button>
+        <button type="button" data-section="errors"><i data-icon="bolt"></i>错误</button>
+        <button type="button" data-section="network"><i data-icon="network"></i>网络</button>
+        <button type="button" data-section="storage"><i data-icon="storage"></i>存储</button>
+      </nav>
+      <button type="button" id="connect"><i data-icon="system"></i>连接手机</button>
+    </aside>
+    <main>
+      <header>
+        真机验证台
+        <button type="button" id="open">打开调试面板</button>
+      </header>
+      <div class="content">
+        <h1>今天想验证什么？</h1>
+        <label class="search">
+          <i data-icon="search"></i>
+          <input type="search" id="query" aria-label="搜索场景" placeholder="搜索场景，例如循环引用、fetch 或存储" autocomplete="off" />
+          <kbd>Ctrl K</kbd>
+        </label>
+        <div id="count" role="status"></div>
+        <section><h2>日志</h2><div class="grid" id="logs"></div></section>
+        <section><h2>复杂值</h2><div class="grid" id="values"></div></section>
+        <section><h2>错误</h2><div class="grid" id="errors"></div></section>
+        <section><h2>网络</h2><div class="grid" id="network"></div></section>
+        <section><h2>存储</h2><div class="grid" id="storage"></div></section>
+        <button type="button" id="reset" hidden>显示全部场景</button>
+      </div>
+    </main>
+    <dialog aria-labelledby="lan-title">
+      <form method="dialog">
+        <h2 id="lan-title">用手机打开</h2>
+        <button type="submit" aria-label="关闭"><i data-icon="close"></i></button>
+      </form>
       <div id="lan"></div>
-    </section>
-
-    <section>
-      <h2>日志</h2>
-      <div class="grid" id="logs"></div>
-    </section>
-
-    <section>
-      <h2>复杂值（重点验证展开与复制）</h2>
-      <div class="grid" id="values"></div>
-    </section>
-
-    <section>
-      <h2>错误</h2>
-      <div class="grid" id="errors"></div>
-    </section>
-
-    <section>
-      <h2>网络</h2>
-      <div class="grid" id="network"></div>
-    </section>
-
-    <section>
-      <h2>存储</h2>
-      <div class="grid" id="storage"></div>
-    </section>
-
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
-  <title id="title">Optik Sol</title>
-  <desc id="desc">A geometric lens mark</desc>
-  <defs>
-    <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#59e1ff"/>
-      <stop offset="1" stop-color="#8276ff"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="#08111f"/>
-  <path d="M11 32c5.9-10.1 12.9-15.2 21-15.2S47.1 21.9 53 32c-5.9 10.1-12.9 15.2-21 15.2S16.9 42.1 11 32Z" fill="none" stroke="url(#g)" stroke-width="5"/>
-  <circle cx="32" cy="32" r="8" fill="url(#g)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <style>@media(prefers-color-scheme:dark){path{stroke:#f9f9f9}}</style>
+  <title>Optik Sol</title>
+  <path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2.5l4 9.5m4.2-4.8L14 15.5m6.2 1.2L10 15.5m2 6L8 12m-4.2 4.8L10 8.5m-6.2-1.2L14 8.5"/>
 </svg>

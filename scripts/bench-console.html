@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Optik Sol · Console benchmark</title>
+  <script data-optik-manual src="../packages/optik/dist/optik.global.js"></script>
+</head>
+<body>
+  <h1>Console benchmark</h1>
+  <pre id="result" role="status">Run pnpm build first. Keep this tab visible during measurement.</pre>
+  <script>
+    async function measure() {
+      const app = Optik.mount({ passthrough: false, log: { maxEntries: 5000 } });
+      const root = document.querySelector('[data-optik-root]').shadowRoot;
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const samples = [];
+      try {
+        for (let i = 0; i < 5000; i++) {
+          app.kernel.log.ingest({ level: 'log', origin: 'console', args: ['request-' + i] });
+        }
+        await frame();
+        await frame();
+        let elements;
+        for (let i = 0; i < 5; i++) {
+          const start = performance.now();
+          app.show('console');
+          // Force layout synchronously. Paint and frame scheduling are outside this interval.
+          root.querySelector('[role=tabpanel]').getBoundingClientRect();
+          samples.push(Math.round((performance.now() - start) * 10) / 10);
+          elements = root.querySelectorAll('*').length;
+          await frame();
+          app.hide();
+          await frame();
+        }
+        return {
+          viewport: [innerWidth, innerHeight],
+          logs: app.kernel.log.entries().length,
+          elements,
+          samplesMs: samples,
+          medianMs: [...samples].sort((a, b) => a - b)[2],
+        };
+      } finally {
+        app.destroy();
+      }
+    }
+    measure().then(result => {
+      document.querySelector('#result').textContent = JSON.stringify(result, null, 2);
+    }).catch(error => {
+      document.querySelector('#result').textContent += '\n' + error.message;
+    });
+  </script>
+</body>
+</html>

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
+### Added
+
+- A collapsible desktop sidebar, maximized panel mode, keyboard navigation and a scrollable tab strip on phones.
+- Searchable console commands and history. Network now combines method, status and URL terms, sorts by latency or response size, counts failures and exports the filtered results as a redacted HAR.
+- Bilingual documentation search, a live sandbox that runs the current build and 35 searchable scenarios in the device playground.
+
+### Performance and fixes
+
+- The console renders up to 80 rows per page. Search and batch copy span the entire filtered list. A [benchmark page](scripts/bench-console.html) reproduces the test.
+- Fixed missing lists after switching between narrow and wide layouts, stale repeat counts and requests that stayed pending on screen.
+- With 5,000 distinct logs already captured in a 1908 × 910 ego browser window, median time from opening the console through synchronous layout fell from 227.1 ms to 4.7 ms over five runs per build. Panel elements fell from 45,042 to 731. This measurement excludes capture and paint.
+
 ## [0.4.2] - 2026-09-14
 
 ### Changed
@@ -142,7 +156,8 @@ First release.
 - **Full restoration**: `destroy()` restores every hook from its original property descriptor
 - Three build outputs: ESM, CJS, and a single-file IIFE (~46 KB gzipped)
 
-[Unreleased]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/Moresyl/optik-sol/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Moresyl/optik-sol/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Moresyl/optik-sol/compare/v0.3.0...v0.4.0

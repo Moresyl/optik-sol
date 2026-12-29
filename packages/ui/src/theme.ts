@@ -10,23 +10,21 @@
 
 export const BASE_STYLES = /* css */ `
 :host {
-  --optik-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
-                'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --optik-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
-                'Liberation Mono', 'Courier New', monospace;
-
-  --optik-bg: #ffffff;
-  --optik-bg-elevated: #f7f7f8;
-  --optik-bg-sunken: #eeeef0;
-  --optik-border: rgba(0, 0, 0, 0.10);
-  --optik-border-strong: rgba(0, 0, 0, 0.20);
-
-  --optik-text: #1c1c1e;
-  --optik-text-secondary: #68686e;
-  --optik-text-tertiary: #9a9aa0;
-
-  --optik-accent: #0a84ff;
-  --optik-accent-contrast: #ffffff;
+  --optik-font: "OpenAI Sans", -apple-system-body, ui-sans-serif, -apple-system,
+    system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, "PingFang SC",
+    "Microsoft YaHei", sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  --optik-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --optik-bg: #fff;
+  --optik-bg-elevated: #f9f9f9;
+  --optik-bg-sunken: #ededed;
+  --optik-composer: #fff;
+  --optik-border: rgba(0,0,0,.09);
+  --optik-border-strong: rgba(0,0,0,.18);
+  --optik-text: #171717;
+  --optik-text-secondary: #414141;
+  --optik-text-tertiary: #686868;
+  --optik-accent: #171717;
+  --optik-accent-contrast: #fff;
 
   --optik-level-warn-text: #8a6100;
   --optik-level-warn-bg: #fff8e1;
@@ -56,10 +54,9 @@ export const BASE_STYLES = /* css */ `
   /* 宿主页面的继承样式在这里被彻底截断，我们的样式同样出不去 */
   all: initial;
   font-family: var(--optik-font);
-  /* 面板唯一的字号，见 uno.config.ts 的 fontSize。
-     写在 :host 上是为了让它成为**继承下来的默认值**：
-     没写任何字号类的元素自动就是 13px，而不是 all:initial 之后的 medium（16px）。 */
-  font-size: 13px;
+  font-size: 14px;
+  font-feature-settings: "calt" off;
+  color-scheme: light;
   line-height: 20px;
   color: var(--optik-text);
   -webkit-text-size-adjust: 100%;
@@ -67,17 +64,18 @@ export const BASE_STYLES = /* css */ `
 }
 
 :host([data-theme='dark']) {
-  --optik-bg: #1c1c1e;
-  --optik-bg-elevated: #2c2c2e;
-  --optik-bg-sunken: #131315;
-  --optik-border: rgba(255, 255, 255, 0.12);
-  --optik-border-strong: rgba(255, 255, 255, 0.24);
-
-  --optik-text: #f2f2f7;
-  --optik-text-secondary: #a0a0a8;
-  --optik-text-tertiary: #6e6e76;
-
-  --optik-accent: #4aa3ff;
+  color-scheme: dark;
+  --optik-bg: #212121;
+  --optik-bg-elevated: #181818;
+  --optik-bg-sunken: #353535;
+  --optik-composer: #303030;
+  --optik-border: rgba(255,255,255,.10);
+  --optik-border-strong: rgba(255,255,255,.22);
+  --optik-text: #f3f3f3;
+  --optik-text-secondary: #dfdfdf;
+  --optik-text-tertiary: #afafaf;
+  --optik-accent: #f3f3f3;
+  --optik-accent-contrast: #171717;
 
   --optik-level-warn-text: #ffd479;
   --optik-level-warn-bg: #38300f;
@@ -286,15 +284,6 @@ button { cursor: pointer; }
   width: 20px;
   pointer-events: none;
   background: linear-gradient(to right, transparent, var(--optik-bg-elevated));
-}
-
-/* 选中的标签额外给一点底色。只靠一条下划线在小屏上不够显眼，
-   但底色要压得很淡，否则整条标签栏会变成一排色块。 */
-.optik-tab[aria-current='page'] {
-  background: color-mix(in srgb, var(--optik-accent) 10%, transparent);
-}
-@supports not (background: color-mix(in srgb, red 50%, transparent)) {
-  .optik-tab[aria-current='page'] { background: var(--optik-bg); }
 }
 
 /* 表头：紧凑模式下的列标题，滚动时钉在顶部 */

@@ -335,3 +335,64 @@ describe('ConsolePanel REPL history', () => {
     expect(input.value).toBe('kept across tabs');
   });
 });
+
+describe('ConsolePanel paged logs', () => {
+  it('bounds rows, anchors history, and applies selection, copy and search across pages', async () => {
+    const kernel = new OptikKernel({ capture: NO_CAPTURE });
+    const add = (index: number) => kernel.log.ingest({ origin: 'console', level: 'log', args: [`request-${index}`] });
+    for (let index = 0; index < 161; index++) add(index);
+    const store = createStore(kernel);
+    const copy = vi.fn((_text: string, _label?: string) => true);
+    const copier: CopyController = { copy, toast: () => null, reveal: vi.fn(), sheet: () => null, closeSheet: vi.fn() };
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    cleanups.push(
+      render(() => <ConsolePanel kernel={kernel} store={store} copier={copier} />, host),
+      () => store.dispose(), () => kernel.dispose(), () => host.remove(),
+    );
+    const click = (name: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!.click();
+    const rows = () => host.querySelectorAll('.optik-log-row');
+    expect(rows()).toHaveLength(80);
+    expect(rows()[0]?.textContent).toContain('request-81');
+    click('复制全部 161 条日志');
+    expect(copy.mock.calls[0]?.[0]).toContain('request-0');
+    expect(copy.mock.calls[0]?.[0]).toContain('request-160');
+    store.setSelectionMode(true);
+    click('选择');
+    click('上一页日志');
+    expect(rows()[0]?.textContent).toContain('request-1');
+    click('上一页日志');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.textContent).toContain('request-0');
+    click('选择');
+    click('复制勾选的 2 条日志');
+    expect(copy.mock.calls[1]?.[0]).toContain('request-81');
+    expect(copy.mock.calls[1]?.[0]).toContain('request-0');
+    expect(copy.mock.calls[1]?.[0]).not.toContain('request-160');
+    click('下一页日志');
+    add(161);
+    await vi.waitFor(() => expect(store.logs()).toHaveLength(162));
+    expect(rows()[0]?.textContent).toContain('request-1');
+    click('最新日志');
+    expect(rows()[79]?.textContent).toContain('request-161');
+    inputValue(host.querySelector('[aria-label="搜索日志"]')!, 'REQUEST-0');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.textContent).toContain('request-0');
+  });
+
+  it('filters built-in commands and leaves composed input alone', () => {
+    const input = renderPanel();
+    inputValue(input, '12');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+    expect(input.value).toBe('12');
+    document.querySelector<HTMLButtonElement>('[aria-label="打开内置指令"]')!.click();
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const query = dialog.querySelector<HTMLInputElement>('[aria-label="搜索指令"]')!;
+    inputValue(query, '屏幕');
+    expect(dialog.textContent).toContain('屏幕尺寸');
+    inputValue(query, 'no-command-matches');
+    expect(dialog.textContent).toContain('没有匹配的指令');
+    key(query, 'Escape');
+    expect(dialog.isConnected).toBe(false);
+  });
+});

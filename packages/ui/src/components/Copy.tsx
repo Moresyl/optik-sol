@@ -7,6 +7,7 @@
  * 这条路径不依赖任何 API，物理上不可能失败。
  */
 
+import { Icon } from './Icon';
 import { createSignal, Show, onCleanup, type JSX } from 'solid-js';
 import { copyText } from '../platform/clipboard';
 import { scheduleFrame } from '../platform/frame';
@@ -96,26 +97,7 @@ function formatSize(length: number): string {
   return `${(length / 1000).toFixed(1)}k 字`;
 }
 
-/**
- * 全站统一的复制按钮。**面板里但凡是往剪贴板里写东西的，都必须是这个组件。**
- *
- * **文字恒为「复制」，没有参数可以改。** 这不是省事，是这个组件唯一的职责：
- * 之前它开着一个 `caption`，于是同一个动作在五个地方长出了五个名字——
- * 网络面板叫「cURL」、存储面板叫「导出」、环境面板叫「导出全部」、
- * 控制台叫「全部」和「选中 3 条」。每一个单独看都说得通，
- * 合起来的效果是用户点了「导出」，弹出来的提示写着「已复制」。
- * 名字里那点额外信息（复制的是什么、有多少）已经由长按提示、
- * 无障碍名称和复制成功的轻提示说完了，按钮本身只需要回答「点了会怎样」。
- *
- * **不配图标。** 试过内联 SVG：图标要跟旁边的中文一样高才叫对齐，
- * 写死 px 就会比字大一圈、看着像浮在文字上面；换成 em 跟着字号缩，
- * 又只剩一团勉强分辨得出的轮廓。何况剪贴板、两页纸、下载箭头，
- * 本来就没有一个是所有人都认的。
- *
- * 复制是这类操作里反馈最弱的一种——点完页面没有任何变化，用户唯一能确认的
- * 只有那句一闪而过的提示，而提示固定飘在屏幕底部，说不清是哪个按钮生效了。
- * 所以按钮自己要变：文字切成「已复制」并染成强调色，1.4 秒后复位。
- */
+/** 行尾用图标节省空间，其他位置显示文字。两种形式都提供完整的无障碍名称和成功反馈。 */
 export function CopyButton(props: {
   copier: CopyController;
   /** 取文本要延迟到点击那一刻——序列化一整个响应体不该在每次渲染时都跑一遍。 */
@@ -154,6 +136,7 @@ export function CopyButton(props: {
         格子的宽度恒等于两者中较宽的那个，永远不变。
         `invisible` 是 visibility:hidden，被藏起来的那段不会进读屏的朗读序列。
       */}
+      <Show when={props.class === 'copy-col'} fallback={
       <span class="grid justify-items-center">
         <span class="[grid-area:1/1]" classList={{ invisible: done() }}>
           复制
@@ -162,6 +145,9 @@ export function CopyButton(props: {
           已复制
         </span>
       </span>
+      }>
+        <Icon name={done() ? 'check' : 'copy'} size={16} />
+      </Show>
     </button>
   );
 }

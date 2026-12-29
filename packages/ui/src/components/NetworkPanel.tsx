@@ -7,7 +7,8 @@
  *  - **复制为 cURL**，把手机上抓到的请求直接搬到电脑上重放
  */
 
-import { createSignal, For, Show, createMemo, type JSX } from 'solid-js';
+import { Icon } from './Icon';
+import { mapArray, createSignal, For, Show, createMemo, type JSX } from 'solid-js';
 import {
   serializeHar,
   type NetworkRecord,
@@ -742,6 +743,7 @@ export function NetworkPanel(props: {
   const layout = useLayout();
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [query, setQuery] = createSignal('');
+  const [order, setOrder] = createSignal('oldest');
   const [onlyFailed, setOnlyFailed] = createSignal(false);
   /** null 表示「全部」。 */
   const [kindFilter, setKindFilter] = createSignal<RequestKind | null>(null);
@@ -754,9 +756,9 @@ export function NetworkPanel(props: {
   const narrowColumns = createMemo(() => layout.wide() && selected() !== null);
 
   /** 分类只算一次，行、筛选、计数三处共用。 */
-  const classified = createMemo(() =>
-    props.store.requests().map((record) => ({ record, kind: kindOf(record) })),
-  );
+  const classified = createMemo(mapArray(props.store.requests, (record) => ({
+    record, kind: kindOf(record),
+  })));
 
   /** 每一档的条数。 */
   const counts = createMemo(() => {
@@ -765,18 +767,36 @@ export function NetworkPanel(props: {
     return result;
   });
 
+  const failed = (record: NetworkRecord) => record.phase === 'failed' || (record.status ?? 0) >= 400;
   const visible = createMemo(() => {
-    const needle = query().toLowerCase();
+    const terms = query().toLowerCase().trim().split(/\s+/).filter(Boolean);
     const filter = kindFilter();
-    return classified().filter(({ record, kind }) => {
+    const rows = classified().filter(({ record, kind }) => {
       if (filter !== null && kind !== filter) return false;
-      if (onlyFailed()) {
-        const failed = record.phase === 'failed' || (record.status ?? 0) >= 400;
-        if (!failed) return false;
-      }
-      if (needle && !record.url.toLowerCase().includes(needle)) return false;
-      return true;
+      if (onlyFailed() && !failed(record)) return false;
+      if (!terms.length) return true;
+      const text = [record.method, record.status, record.url, record.error].join(' ').toLowerCase();
+      return terms.every((term) => text.includes(term));
     });
+    switch (order()) {
+      case 'latest': return rows.reverse();
+      case 'slowest': return rows.sort((a, b) => (b.record.timing.duration ?? -1) - (a.record.timing.duration ?? -1));
+      case 'largest': return rows.sort((a, b) => (b.record.responseBody?.size ?? -1) - (a.record.responseBody?.size ?? -1));
+      default: return rows;
+    }
+  });
+  const summary = createMemo(() => {
+    let failures = 0;
+    let duration = 0;
+    let timed = 0;
+    for (const { record } of visible()) {
+      if (failed(record)) failures++;
+      if (record.timing.duration != null) {
+        timed++;
+        duration += record.timing.duration;
+      }
+    }
+    return `${visible().length} 条 · ${failures} 失败${timed ? ' · 平均 ' + formatDuration(duration / timed) : ''}`;
   });
 
   const list = (
@@ -789,7 +809,7 @@ export function NetworkPanel(props: {
             name="optik-network-filter"
             aria-label="按地址筛选网络请求"
             inputmode="search"
-            placeholder="按地址筛选…"
+            placeholder="地址、方法、状态码…"
             autocomplete="off"
             autocapitalize="off"
             autocorrect="off"
@@ -801,6 +821,7 @@ export function NetworkPanel(props: {
             type="button"
             class="chip shrink-0"
             classList={{ 'bg-accent text-accent-fg': onlyFailed() }}
+            aria-pressed={onlyFailed()}
             onClick={() => setOnlyFailed(!onlyFailed())}
           >
             仅失败
@@ -856,6 +877,15 @@ export function NetworkPanel(props: {
             <div class="optik-fade-right" />
           </div>
           {/* 「清空」留在滚动区外：它要是跟着滑走，想清空得先滑到头 */}
+        </div>
+        <div class="optik-network-tools">
+          <select class="field" aria-label="请求排序" value={order()} onChange={(event) => setOrder(event.currentTarget.value)}>
+            <option value="oldest">时间顺序</option>
+            <option value="latest">最新优先</option>
+            <option value="slowest">最慢优先</option>
+            <option value="largest">最大优先</option>
+          </select>
+          <span class="flex-1 truncate" title={summary()}>{summary()}</span>
           <button type="button" class="chip shrink-0" onClick={props.store.clearRequests}>
             清空
           </button>
@@ -863,8 +893,9 @@ export function NetworkPanel(props: {
             <span>HAR</span>
             <CopyButton
               copier={props.copier}
-              text={() => serializeHar(props.store.requests())}
-              label="全部请求 HAR（安全模式：无正文）"
+              text={() => serializeHar(visible().map(({ record }) => record))}
+              label={visible().length === classified().length
+                ? '全部请求 HAR（安全模式：无正文）' : '筛选结果 HAR（安全模式：无正文）'}
               class="min-h-8 px-2"
             />
           </div>
@@ -895,7 +926,8 @@ export function NetworkPanel(props: {
         <Show
           when={visible().length > 0}
           fallback={
-            <div class="p-8 text-center text-fg-tertiary text-base not-selectable">
+            <div class="optik-empty">
+              <Icon name="network" size={30} />
               {props.store.requests().length === 0 ? '暂无请求' : '没有匹配的请求'}
             </div>
           }
@@ -920,6 +952,7 @@ export function NetworkPanel(props: {
 
   return (
     <SplitView
+      expandList
       storageKey="optik:split:network"
       placeholder="选中左侧的请求查看详情"
       hasDetail={selected() !== null}

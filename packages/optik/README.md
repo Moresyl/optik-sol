@@ -5,11 +5,11 @@ A mobile web debugging console. One `<script>` tag, no server, no runtime depend
 English | [简体中文](https://github.com/Moresyl/optik-sol/blob/main/README.zh-CN.md)
 
 ```html
-<script src="https://unpkg.com/optik-sol@0.4.2"></script>
+<script src="https://unpkg.com/optik-sol@0.5.0"></script>
 ```
 
 ```bash
-npm i optik-sol@0.4.2
+npm i optik-sol@0.5.0
 ```
 
 ```ts
@@ -20,7 +20,11 @@ if (import.meta.env.DEV) {
 }
 ```
 
-Console, Network, Elements, Storage and Environment panels, in a single file of roughly 86 KB gzipped for the current build. Recording starts the moment the script executes, and `destroy()` restores every hook it installed. Network captures can be copied as a safe-mode HAR 1.2 archive with credentials redacted and payload bodies omitted by default.
+Console, Network, Elements, Storage and Environment panels, in a single file of roughly 84 KB gzipped for the current build. Recording starts the moment the script executes, and `destroy()` restores every hook it installed. Network captures can be copied as a safe-mode HAR 1.2 archive with credentials redacted and payload bodies omitted by default.
+
+[Try the live debugger](https://moresyl.github.io/optik-sol/en/)
+
+Collapse the sidebar or maximize the panel on desktop. On phones, swipe the tab strip to switch tools. The console renders at most 80 rows per page and searches and copies across all matching entries. In Network, combine a method, status code and URL fragment, sort by duration or response size, then copy the filtered requests as HAR.
 
 ## Compatibility
 

@@ -21,6 +21,8 @@ import { StoragePanel } from './components/StoragePanel';
 import { SystemPanel } from './components/SystemPanel';
 import { PluginRegistry, safely, type OptikPlugin, type PluginContext } from './plugin';
 import { createLayout, LayoutProvider } from './layout';
+import { Icon } from './components/Icon';
+import type { IconName } from './icons';
 import { scheduleFrame } from './platform/frame';
 
 export type ThemeMode = 'light' | 'dark';
@@ -254,7 +256,13 @@ export function App(props: AppProps): JSX.Element {
     return clamp(x, y);
   });
 
-  const onViewportChange = () => setPosition((previous) => clamp(previous.x, previous.y));
+  const [desktop, setDesktop] = createSignal(innerWidth >= 900);
+  const [collapsed, setCollapsed] = createSignal(readStored('optik:sidebar-collapsed') === true);
+  const [maximized, setMaximized] = createSignal(false);
+  const onViewportChange = () => {
+    setDesktop(innerWidth >= 900);
+    setPosition((p) => p.x < 0 || p.y < 0 ? { ...p } : clamp(p.x, p.y));
+  };
   addEventListener('resize', onViewportChange);
   addEventListener('orientationchange', onViewportChange);
   onCleanup(() => {
@@ -324,7 +332,20 @@ export function App(props: AppProps): JSX.Element {
     writeStored(HEIGHT_KEY, value);
   };
 
-  // ---- 渲染 --------------------------------------------------------------
+  const activeTitle = () => tabs().find(({ id }) => id === props.store.activeTab())?.label;
+  const toggleSidebar = () => writeStored('optik:sidebar-collapsed', setCollapsed(!collapsed()));
+  let nav: HTMLDivElement | undefined;
+  createEffect(() => {
+    const active = props.store.activeTab();
+    if (!open()) return;
+    desktop();
+    const cancel = scheduleFrame(() => {
+      nav?.querySelectorAll<HTMLElement>('[role="tab"]').forEach((tab) => {
+        if (tab.dataset.tabId === active) tab.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      });
+    });
+    onCleanup(cancel);
+  });
 
   return (
     <>
@@ -350,7 +371,7 @@ export function App(props: AppProps): JSX.Element {
             'z-index': 'calc(var(--optik-z) + 1)',
           }}
         >
-          <span>Optik</span>
+          <Icon name="logo" size={29} />
           {/* 错误数角标：面板关着的时候也能第一时间知道出事了。 */}
           <Show when={props.store.errorCount() > 0}>
             {/* 同理，角标要装得下「99+」，尺寸跟着悬浮球一起钉死 */}
@@ -364,116 +385,71 @@ export function App(props: AppProps): JSX.Element {
         </button>
       </Show>
 
-      {/* 面板体 */}
       <Show when={open()}>
-        <div
-          ref={layout.observe}
-          inert={copier.sheet() !== null}
-          class="fixed left-0 right-0 bottom-0 flex flex-col bg-bg border-t border-line
- rounded-t-xl overflow-hidden [box-shadow:0_-4px_24px_rgba(0,0,0,0.18)]"
-          style={{
-            // dvh 而非 vh：iOS 的可折叠地址栏会让 vh 算出一个够不着的高度。
-            height: `calc(${height()} * 100dvh)`,
-            'max-height': 'calc(100dvh - var(--optik-safe-top))',
-            'padding-bottom': 'var(--optik-safe-bottom)',
-            'padding-left': 'var(--optik-safe-left)',
-            'padding-right': 'var(--optik-safe-right)',
-            'z-index': 'var(--optik-z)',
-          }}
-        >
-          {/*
-            把手和标签栏共用一层 elevated 底色，合成一整块「面板头」，
-            和下面白底的内容区分开——原来两者同底色，视觉上是散的。
-      */}
-          <div
-            ref={attachResizer}
-            class="shrink-0 row-center justify-center h-5 bg-bg-elevated not-selectable
- [touch-action:none] cursor-ns-resize"
-            aria-label="拖动调整面板高度"
-            role="separator"
-            tabIndex={0}
-            aria-orientation="horizontal"
-            aria-valuemin={MIN_PANEL_HEIGHT * 100}
-            aria-valuemax={MAX_PANEL_HEIGHT * 100}
-            aria-valuenow={Math.round(height() * 100)}
-            onKeyDown={onResizerKeyDown}
-          >
-            <div class="w-9 h-1 rounded-full bg-line-strong" />
-          </div>
-
-          {/* 标签栏 */}
-          <div class="shrink-0 row-center border-b border-line bg-bg-elevated">
-            {/* 相对定位是给右侧那道渐变用的：标签能横向滚动时得让人看出来还有 */}
-            <div class="relative flex-1 min-w-0">
-              <div class="row-center overflow-x-auto no-scrollbar" role="tablist" aria-label="调试面板标签">
-                <For each={tabs()}>
-                  {(tab, index) => (
-                    <button
-                      type="button"
-                      // -mb-px 让选中态那条 2px 下划线压住容器自己的 1px 边框，
-                      // 否则两条线并排，看着像描歪了
-                      class="optik-tab shrink-0 row-center gap-1 px-3.5 min-h-11 -mb-px
- not-selectable border-b-2 border-transparent active:bg-bg-sunken"
-                      classList={{
-                        'text-accent font-600 [border-bottom-color:var(--optik-accent)]':
-                          props.store.activeTab() === tab.id,
-                        'text-fg-secondary': props.store.activeTab() !== tab.id,
-                      }}
-                      aria-current={props.store.activeTab() === tab.id ? 'page' : undefined}
-                      aria-selected={props.store.activeTab() === tab.id}
-                      data-tab-id={tab.id}
-                      id={`optik-tab-${index()}`}
-                      aria-controls="optik-active-panel"
-                      tabIndex={props.store.activeTab() === tab.id ? 0 : -1}
-                      role="tab"
-                      onKeyDown={(event) => onTabKeyDown(event, tab.id)}
-                      onClick={() => props.store.setActiveTab(tab.id)}
-                    >
-                      {tab.label}
-                      <Show when={tab.id === 'console' && props.store.errorCount() > 0}>
-                        {/*
- text-bg 而不是 text-white：深色主题下的 danger 是浅红，
-                          白字压上去几乎看不清，用背景色反而两套主题都成立。
-      */}
-                        <span class="px-1.5 rounded-full bg-danger text-bg">
-                          {props.store.errorCount()}
-                        </span>
-                      </Show>
-                    </button>
-                  )}
-                </For>
+        <div lang="zh-CN" inert={copier.sheet() !== null} class="optik-shell"
+          data-desktop={desktop()} data-collapsed={collapsed()} data-maximized={maximized()}
+          style={{ '--panel-height': String(maximized() ? 1 : height()) }}>
+          <Show when={!maximized()}>
+            <div ref={attachResizer} class="optik-handle" aria-label="拖动调整面板高度"
+              role="separator" tabIndex={0} aria-orientation="horizontal"
+              aria-valuemin={MIN_PANEL_HEIGHT * 100} aria-valuemax={MAX_PANEL_HEIGHT * 100}
+              aria-valuenow={Math.round(height() * 100)} onKeyDown={onResizerKeyDown} />
+          </Show>
+          <div class="optik-sidebar">
+            <Show when={desktop()}>
+              <div class="optik-brand">
+                <Show when={!collapsed()}><Icon name="logo" size={25} />Optik Sol</Show>
+                <button type="button" class="optik-tool" aria-label={collapsed() ? '展开侧栏' : '收起侧栏'}
+                  title={collapsed() ? '展开侧栏' : '收起侧栏'} aria-expanded={!collapsed()} onClick={toggleSidebar}>
+                  <Icon name="sidebar" />
+                </button>
               </div>
-              <div class="optik-fade-right" />
+            </Show>
+            <div ref={nav} class="optik-nav no-scrollbar" role="tablist" aria-label="调试面板标签"
+              aria-orientation={desktop() ? 'vertical' : 'horizontal'}>
+              <For each={tabs()}>
+                {(tab, index) => (
+                  <button type="button" class="optik-tab" aria-label={tab.label} title={tab.label}
+                    aria-selected={props.store.activeTab() === tab.id} data-tab-id={tab.id}
+                    id={`optik-tab-${index()}`} aria-controls="optik-active-panel"
+                    tabIndex={props.store.activeTab() === tab.id ? 0 : -1} role="tab"
+                    onKeyDown={(event) => onTabKeyDown(event, tab.id)}
+                    onClick={() => props.store.setActiveTab(tab.id)}>
+                    <Show when={desktop()}>
+                      <Icon name={tab.id.startsWith('plugin:') ? 'plugin' : tab.id as IconName} />
+                    </Show>
+                    <Show when={!desktop() || !collapsed()}><span class="truncate">{tab.label}</span></Show>
+                    <Show when={tab.id === 'console' && props.store.errorCount() > 0}>
+                      <span class="optik-badge">{props.store.errorCount() > 99 ? '99+' : props.store.errorCount()}</span>
+                    </Show>
+                  </button>
+                )}
+              </For>
             </div>
-
-            <div class="shrink-0 row-center border-l border-line">
-              {/*
-                「关闭」写成字，不画图标。
-
-                原来这里是一个自己画的叉——用画的而不是 ✕ 字符，是因为那个字形的
-                粗细大小全由系统字体决定，在多数安卓机上又细又小。可即便描粗到 2px，
-                它仍然是个符号：得先认出来，才知道点下去会发生什么。而这是整个面板里
-                唯一一个「点错了就全没了」的按钮，最不该让人猜。
-
-                浅色/深色那颗挪进「环境」之后，这一栏空出了一半，正好够放两个中文字。
-                这也是 Shadow DOM 里最后一个 <svg>，去掉之后面板里不再有任何图标。
-              */}
-              <button
-                type="button"
-                class="icon-btn min-h-11 px-4 font-600 text-fg"
-                aria-label="关闭面板"
-                onClick={() => setOpen(false)}
-              >
-                关闭
-              </button>
-            </div>
+          </div>
+          <div class="optik-header">
+            <Show when={desktop()}>
+              <strong class="truncate">{activeTitle()}</strong>
+            </Show>
+            <button type="button" class="optik-tool" aria-label={themeMode() === 'dark' ? '切换浅色' : '切换深色'}
+              title={themeMode() === 'dark' ? '切换浅色' : '切换深色'}
+              onClick={() => setThemeMode(themeMode() === 'dark' ? 'light' : 'dark')}>
+              <Icon name={themeMode() === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <button type="button" class="optik-tool" aria-label={maximized() ? '还原面板' : '最大化面板'}
+              title={maximized() ? '还原面板' : '最大化面板'} onClick={() => setMaximized(!maximized())}>
+              <Icon name={maximized() ? 'restore' : 'expand'} />
+            </button>
+            <button type="button" class="optik-tool" aria-label="关闭面板" title="关闭面板" onClick={() => setOpen(false)}>
+              <Icon name="close" />
+            </button>
           </div>
 
           {/* 内容区 */}
           <LayoutProvider value={layout}>
-            <div class="flex-1 min-h-0" id="optik-active-panel" role="tabpanel" tabIndex={0} aria-labelledby={`optik-tab-${tabs().findIndex((tab) => tab.id === props.store.activeTab())}`}>
+            <div ref={layout.observe} class="min-w-0 min-h-0" id="optik-active-panel" role="tabpanel" tabIndex={0} aria-labelledby={`optik-tab-${tabs().findIndex((tab) => tab.id === props.store.activeTab())}`}>
               <Show when={props.store.activeTab() === 'console'}>
-                <ConsolePanel store={props.store} kernel={props.kernel} copier={copier} />
+                <ConsolePanel preferInput={desktop()} store={props.store} kernel={props.kernel} copier={copier} />
               </Show>
               <Show when={props.store.activeTab() === 'network'}>
                 <NetworkPanel store={props.store} kernel={props.kernel} copier={copier} />

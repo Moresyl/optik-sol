@@ -39,6 +39,8 @@ export interface SplitViewProps {
   detail: JSX.Element;
   /** 当前是否有选中项。 */
   hasDetail: boolean;
+  /** Let the list use both columns until a detail is selected. */
+  expandList?: boolean;
   /** 宽屏下未选中时右栏的提示文案。 */
   placeholder: string;
   /** 分栏比例的持久化键。 */
@@ -49,6 +51,7 @@ export function SplitView(props: SplitViewProps): JSX.Element {
   const layout = useLayout();
   const [ratio, setRatio] = createSignal(readRatio(props.storageKey, 0.36));
 
+  const split = () => layout.wide() && (!props.expandList || props.hasDetail);
   let container: HTMLDivElement | undefined;
 
   const persistRatio = (value: number) => {
@@ -88,20 +91,19 @@ export function SplitView(props: SplitViewProps): JSX.Element {
     onCleanup(dispose);
   };
 
+  // Use a stable parent for the list across breakpoints. Reparenting the same
+  // Solid node while replacing its old root causes a DOM HierarchyRequestError.
   return (
-    <Show
-      when={layout.wide()}
-      fallback={
-        <Show when={props.hasDetail} fallback={props.list}>
-          {props.detail}
-        </Show>
-      }
-    >
-      <div ref={container} class="flex h-full min-h-0">
-        <div class="min-w-0 h-full" style={{ width: `${ratio() * 100}%` }}>
-          {props.list}
-        </div>
-
+    <div ref={container} class="flex h-full min-h-0">
+      <div class="min-w-0 h-full" style={{
+        display: !layout.wide() && props.hasDetail ? 'none' : undefined,
+        width: split() ? `${ratio() * 100}%` : '100%',
+        'min-width': split() ? '270px' : undefined,
+        'max-width': split() ? 'calc(100% - 270px)' : undefined,
+      }}>
+        {props.list}
+      </div>
+      <Show when={split()}>
         <div
           ref={attachSplitter}
           class="optik-splitter"
@@ -114,7 +116,8 @@ export function SplitView(props: SplitViewProps): JSX.Element {
           aria-valuenow={Math.round(ratio() * 100)}
           onKeyDown={onSplitterKeyDown}
         />
-
+      </Show>
+      <Show when={split() || props.hasDetail}>
         <div class="flex-1 min-w-0 h-full">
           <Show
             when={props.hasDetail}
@@ -127,7 +130,7 @@ export function SplitView(props: SplitViewProps): JSX.Element {
             {props.detail}
           </Show>
         </div>
-      </div>
-    </Show>
+      </Show>
+    </div>
   );
 }

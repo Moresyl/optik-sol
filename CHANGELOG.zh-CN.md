@@ -6,6 +6,20 @@
 
 ## [未发布]
 
+## [0.5.0] - 2026-12-29
+
+### 新增
+
+- 桌面调试面板支持折叠侧栏、最大化和键盘切换工具。移动端使用可横滑的标签栏。
+- 指令选择器可以搜索名称、表达式和历史记录。网络面板支持组合检索、耗时和响应大小排序、失败统计，以及按筛选结果导出脱敏 HAR。
+- 中英文文档首页提供章节搜索和隔离的在线调试沙盒。真机验证台支持搜索 35 个场景。
+
+### 性能与修复
+
+- 控制台每页最多渲染 80 行，搜索和批量复制可跨页操作。新增可复测的 [性能页面](scripts/bench-console.html)。
+- 修复宽窄窗口切换时列表消失、重复日志计数滞后和进行中的请求状态未刷新的问题。
+- 在本机 ego 浏览器的 1908 × 910 窗口中预载 5,000 条独立日志，分别打开控制台 5 次。从打开到首次同步布局完成的耗时中位数从 227.1 ms 降至 4.7 ms，面板元素从 45,042 个减至 731 个。该测量不包含日志采集和绘制时间。
+
 ## [0.4.2] - 2026-09-14
 
 ### 改进
@@ -143,7 +157,8 @@
 - **完整还原**：`destroy()` 按原始属性描述符逐一还原所有插桩
 - 产物三份：ESM、CJS、单文件 IIFE（gzip 约 46 KB）
 
-[未发布]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...HEAD
+[未发布]: https://github.com/Moresyl/optik-sol/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Moresyl/optik-sol/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/Moresyl/optik-sol/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Moresyl/optik-sol/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Moresyl/optik-sol/compare/v0.3.0...v0.4.0

@@ -15,7 +15,7 @@
 
 ---
 
-Optik Sol 把一整套调试面板放进手机浏览器或 WebView 里的任何页面——单文件，当前构建 gzip 约 86 KB。
+Optik Sol 把一整套调试面板放进手机浏览器或 WebView 里的任何页面——单文件，当前构建 gzip 约 84 KB。
 
 兼容基线：现代主流浏览器、iOS 15+、Android 10+。npm 提供适用于打包器的 ESM 入口，并提供可直接通过 `<script>` 使用的浏览器 IIFE；无需服务端或运行时依赖。
 
@@ -24,10 +24,14 @@ Optik Sol 把一整套调试面板放进手机浏览器或 WebView 里的任何�
 Optik 运行在被调试页面内，采集数据默认只保留在当前页面。它是诊断面板而不是安全沙箱：任何能在页面执行的脚本都可能读取同一份证据。请仅在受控构建中启用，并且只为可信或已认证的对象连接协议传输。
 
 ```html
-<script src="https://unpkg.com/optik-sol@0.4.2"></script>
+<script src="https://unpkg.com/optik-sol@0.5.0"></script>
 ```
 
 脚本一执行就开始记录，放在 `<head>` 里也不用等 `DOMContentLoaded`，页面启动阶段的报错和请求一条都不会丢。
+
+[在线试用调试面板](https://moresyl.github.io/optik-sol/) · [控制台性能复测](scripts/bench-console.html)
+
+桌面端可折叠侧栏、最大化面板，在手机上滑动标签即可切换工具。控制台每页最多渲染 80 条日志，搜索和批量复制覆盖全部匹配记录。网络面板支持按请求方法、状态码和地址组合搜索，按耗时或响应体大小排序，并将筛选结果复制为 HAR。
 
 ## 面板
 
@@ -62,7 +66,7 @@ Optik 运行在被调试页面内，采集数据默认只保留在当前页面�
 ### script 标签
 
 ```html
-<script src="https://unpkg.com/optik-sol@0.4.2" data-theme="dark" data-max-logs="2000"></script>
+<script src="https://unpkg.com/optik-sol@0.5.0" data-theme="dark" data-max-logs="2000"></script>
 ```
 
 | 属性 | 说明 |
@@ -79,7 +83,7 @@ Optik 运行在被调试页面内，采集数据默认只保留在当前页面�
 ### 打包器
 
 ```bash
-npm i optik-sol@0.4.2
+npm i optik-sol@0.5.0
 ```
 
 ```js

@@ -10,7 +10,8 @@
  * 复制出去的是**展开后的完整数据**而不是屏幕上那行带省略号的预览，见 deep-text.ts。
  */
 
-import { createSignal, createEffect, For, Show, on, onCleanup, onMount, type JSX } from 'solid-js';
+import { Icon } from './Icon';
+import { createMemo, createSignal, createEffect, For, Show, on, onCleanup, onMount, type JSX } from 'solid-js';
 import type { LogEntry, LogLevel, OptikKernel, RemoteObject } from 'optik-core';
 import { ALL_LEVELS, LEVEL_LABELS, type Store } from '../store';
 import { ValueView } from './Value';
@@ -253,15 +254,15 @@ const COMMAND_GROUPS: { title: string; commands: Command[] }[] = [
 ];
 
 /** 把命中的片段包成 <mark>，用于搜索高亮。 */
-function highlight(text: string, query: string, useRegex: boolean): JSX.Element {
+function highlight(text: string, query: string, useRegex: boolean, caseSensitive: boolean): JSX.Element {
   if (!query) return text;
 
   let pattern: RegExp;
   try {
-    pattern = new RegExp(useRegex ? query : escapeRegex(query), 'gi');
+    pattern = new RegExp(useRegex ? query : escapeRegex(query), caseSensitive ? 'g' : 'gi');
   } catch {
     // 正则输入到一半（例如 `\d{`）时不该让整行消失，退化为纯文本。
-    pattern = new RegExp(escapeRegex(query), 'gi');
+    pattern = new RegExp(escapeRegex(query), caseSensitive ? 'g' : 'gi');
   }
 
   const parts: JSX.Element[] = [];
@@ -273,6 +274,7 @@ function highlight(text: string, query: string, useRegex: boolean): JSX.Element 
     if (index > last) parts.push(text.slice(last, index));
     parts.push(<mark class="optik-hit">{match[0]}</mark>);
     last = index + match[0].length;
+    if (parts.length >= 200) break;
   }
   if (parts.length === 0) return text;
   if (last < text.length) parts.push(text.slice(last));
@@ -410,6 +412,7 @@ function LogRow(props: {
                 props.entry.text,
                 props.store.filter().query,
                 props.store.filter().useRegex,
+                props.store.filter().caseSensitive,
               )}
             >
               {(parts) => (
@@ -489,6 +492,7 @@ function LogRow(props: {
 }
 
 export function ConsolePanel(props: {
+  preferInput?: boolean;
   store: Store;
   kernel: OptikKernel;
   copier: CopyController;
@@ -498,16 +502,16 @@ export function ConsolePanel(props: {
   const [historyCursor, setHistoryCursor] = createSignal(-1);
   const [historyDraft, setHistoryDraft] = createSignal('');
   const [picker, setPicker] = createSignal(false);
-  /**
-   * 底栏的两种形态，默认「指令」。
-   *
-   * 默认摆输入框是把桌面控制台照搬过来的想法：那里键盘一直在，光标闪着就等你敲。
-   * 手机上不是这样——输入框一得焦，半个屏幕被键盘吃掉，而在触屏上手写
-   * `Object.fromEntries(Object.entries(localStorage))` 这种东西没有人愿意做第二次。
-   * 真正的用法是从现成的指令里挑一条。所以默认就是指令，输入框收起来，
-   * 左边那颗按钮写着「输入框」，需要手敲的时候点它换过去，再点换回来。
-   */
-  const [mode, setMode] = createSignal<'command' | 'input'>('command');
+  const [mode, setMode] = createSignal<'command' | 'input'>(props.preferInput ? 'input' : 'command');
+  let trigger: HTMLButtonElement | undefined;
+  const openPicker = (event: MouseEvent) => {
+    trigger = event.currentTarget as HTMLButtonElement;
+    setPicker(true);
+  };
+  const closePicker = () => {
+    setPicker(false);
+    trigger?.focus();
+  };
   let inputRef: HTMLInputElement | undefined;
   const [autoScroll, setAutoScroll] = createSignal(true);
   let scroller: HTMLDivElement | undefined;
@@ -526,31 +530,56 @@ export function ConsolePanel(props: {
     });
   };
 
-  /**
-   * 只有当用户本来就贴在底部时才自动滚动。否则用户往回翻看历史时
-   * 会被新日志不断拽回底部，这是同类工具最招人烦的行为之一。
-   */
+  // Anchor a history page to a record so new arrivals do not move it.
+  const pageSize = 80;
+  const [anchor, setAnchor] = createSignal<{ id: string; size: number }>();
+  const entries = props.store.visibleLogs;
+  const start = createMemo(() => {
+    const id = anchor()?.id;
+    return id === undefined
+      ? Math.max(0, entries().length - pageSize)
+      : Math.max(0, entries().findIndex((entry) => entry.id === id));
+  });
+  const page = createMemo(() => entries().slice(start(), start() + (anchor()?.size ?? pageSize)));
+  const end = () => start() + page().length;
+  const latest = () => {
+    setAnchor(undefined);
+    setAutoScroll(true);
+  };
+  const goTo = (index: number, size = pageSize) => {
+    const entry = entries()[index];
+    if (!entry || index + size >= entries().length) return latest();
+    cancelAutoScroll?.();
+    setAutoScroll(false);
+    setAnchor({ id: entry.id, size });
+    if (scroller) scroller.scrollTop = 0;
+  };
   const onScroll = () => {
     if (!scroller) return;
     const distance = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-    setAutoScroll(distance < 40);
+    if (distance < 40 && end() === entries().length) latest();
+    else if (autoScroll()) {
+      setAutoScroll(false);
+      const first = page()[0];
+      if (first) setAnchor({ id: first.id, size: pageSize });
+    }
   };
-
-  createEffect(
-    on(props.store.visibleLogs, () => {
-      if (!autoScroll() || !scroller) return;
-      cancelAutoScroll?.();
-      cancelAutoScroll = scheduleFrame(() => {
-        cancelAutoScroll = undefined;
-        if (scroller) scroller.scrollTop = scroller.scrollHeight;
-      });
-    }),
-  );
+  createEffect(on(props.store.filter, latest, { defer: true }));
+  createEffect(() => {
+    if (!entries().length) latest();
+    if (!autoScroll() || !scroller) return;
+    cancelAutoScroll?.();
+    cancelAutoScroll = scheduleFrame(() => {
+      cancelAutoScroll = undefined;
+      if (scroller && autoScroll()) scroller.scrollTop = scroller.scrollHeight;
+    });
+  });
 
   const run = (source?: string) => {
     const expression = (source ?? input()).trim();
     if (!expression) return;
 
+    latest();
     props.store.recordReplCommand(expression);
     setInput('');
     setHistoryDraft('');
@@ -661,7 +690,7 @@ export function ConsolePanel(props: {
         它们被完全盖住，但 Tab 和读屏的滑动浏览仍然会走进去。
         老 WebView 不认 inert，忽略即可——退化成现在的行为，不会更糟。
       */}
-      <div class="shrink-0 border-b border-line bg-bg-elevated" inert={picker()}>
+      <div class="optik-filters" inert={picker()}>
         <div class="row-center gap-1 px-2 py-1.5 overflow-x-auto no-scrollbar">
           <For each={ALL_LEVELS}>
             {(level) => (
@@ -678,7 +707,8 @@ export function ConsolePanel(props: {
           </For>
         </div>
 
-        <div class="row-center gap-1.5 px-2 pb-1.5">
+        <div class="optik-query row-center gap-1.5 px-2 pb-1.5">
+          <Icon name="search" size={17} />
           {/* 16px 字号：低于此值 iOS Safari 会在聚焦时强制放大整个页面。 */}
           <input
             class="field flex-1"
@@ -757,6 +787,16 @@ export function ConsolePanel(props: {
         </div>
       </div>
 
+      <Show when={entries().length > pageSize}>
+        <div class="optik-pages" inert={picker()}>
+          <button type="button" class="optik-tool" aria-label="最早日志" disabled={start() === 0} onClick={() => goTo(0, entries().length % pageSize || pageSize)}><Icon name="first" size={16} /></button>
+          <button type="button" class="optik-tool" aria-label="上一页日志" disabled={start() === 0} onClick={() => goTo(Math.max(0, start() - pageSize), Math.min(pageSize, start()))}><Icon name="left" size={16} /></button>
+          <span>{start() + 1}–{end()} / {entries().length}</span>
+          <button type="button" class="optik-tool" aria-label="下一页日志" disabled={end() === entries().length} onClick={() => goTo(end())}><Icon name="right" size={16} /></button>
+          <button type="button" class="optik-tool" aria-label="最新日志" disabled={end() === entries().length} onClick={latest}><Icon name="last" size={16} /></button>
+        </div>
+      </Show>
+
       {/* 日志列表 */}
       <div class="flex-1 min-h-0 relative" inert={picker()}>
         <div
@@ -768,12 +808,13 @@ export function ConsolePanel(props: {
           <Show
             when={props.store.visibleLogs().length > 0}
             fallback={
-              <div class="p-8 text-center text-fg-tertiary text-base not-selectable">
+              <div class="optik-empty">
+                <Icon name="console" size={30} />
                 {props.store.logs().length === 0 ? '暂无日志' : '没有匹配的日志'}
               </div>
             }
           >
-            <For each={props.store.visibleLogs()}>
+            <For each={page()}>
               {(entry) => (
                 <LogRow
                   entry={entry}
@@ -796,10 +837,7 @@ export function ConsolePanel(props: {
             type="button"
             class="absolute right-3 bottom-3 px-3 min-h-9 rounded-full not-selectable
  bg-accent text-accent-fg [box-shadow:0_2px_8px_rgba(0,0,0,0.25)]"
-            onClick={() => {
-              if (scroller) scroller.scrollTop = scroller.scrollHeight;
-              setAutoScroll(true);
-            }}
+            onClick={latest}
           >
             ↓ 最新
           </button>
@@ -808,16 +846,15 @@ export function ConsolePanel(props: {
 
       {/* REPL */}
       <div
-        class="shrink-0 row-center gap-1.5 px-2 py-1.5 border-t border-line bg-bg-elevated"
+        class="optik-composer"
         inert={picker()}
       >
-        {/*
-          左边这颗是形态开关，写的永远是「另一边是什么」——
-          指令态下写「输入框」，输入态下写「指令」。点它就到那边去。
-          它不是用来开指令列表的：指令列表由右边那条整宽的按钮打开，
-          那条按钮在指令态下占满剩余宽度，是这一栏里最容易点中的目标。
-        */}
-        <button type="button" class="btn shrink-0 px-2.5" onClick={toggleMode}>
+        <Show when={mode() === 'input'}>
+          <button type="button" class="optik-tool" aria-label="打开内置指令" title="打开内置指令" onClick={openPicker}>
+            <Icon name="plus" />
+          </button>
+        </Show>
+        <button type="button" class="chip shrink-0" onClick={toggleMode}>
           {mode() === 'command' ? '输入框' : '指令'}
         </button>
 
@@ -828,7 +865,7 @@ export function ConsolePanel(props: {
               type="button"
               class="btn flex-1 min-w-0 text-fg-secondary"
               aria-expanded={picker()}
-              onClick={() => setPicker(true)}
+              onClick={openPicker}
             >
               点选指令…
             </button>
@@ -852,6 +889,7 @@ export function ConsolePanel(props: {
               setHistoryCursor(-1);
             }}
             onKeyDown={(event) => {
+              if (event.isComposing) return;
               if (event.key === 'Enter') {
                 event.preventDefault();
                 run();
@@ -864,8 +902,8 @@ export function ConsolePanel(props: {
               }
             }}
           />
-          <button type="button" class="btn-primary shrink-0" onClick={() => run()}>
-            执行
+          <button type="button" class="optik-tool optik-send" aria-label="执行" title="执行" disabled={!input().trim()} onClick={() => run()}>
+            <Icon name="up" />
           </button>
         </Show>
       </div>
@@ -873,7 +911,7 @@ export function ConsolePanel(props: {
       <Show when={picker()}>
         <CommandSheet
           history={props.store.replHistory()}
-          onClose={() => setPicker(false)}
+          onClose={closePicker}
           onPick={useCommand}
           onPickHistory={(expression) => {
             setPicker(false);
@@ -913,6 +951,19 @@ function CommandSheet(props: {
    */
   const [armed, setArmed] = createSignal<string | null>(null);
 
+  const [search, setSearch] = createSignal('');
+  const matches = (value: string) => value.toLowerCase().includes(search().toLowerCase().trim());
+  // Keep destructive presets in their original group, behind the two-tap confirmation.
+  const destructive = new Set(COMMAND_GROUPS.flatMap(({ commands }) =>
+    commands.filter((cmd) => cmd.danger).map((cmd) => cmd.expression)));
+  const recent = createMemo(() => props.history
+    .filter((value) => !destructive.has(value) && matches(value)).slice(0, 5));
+  const groups = createMemo(() => [...COMMAND_GROUPS.slice(1), COMMAND_GROUPS[0]!]
+    .map(({ title, commands }) => ({
+      title, commands: commands.filter((cmd) => matches([title, cmd.label, cmd.expression, cmd.hint].join(' '))),
+    }))
+    .filter((group) => group.commands.length));
+
   const tap = (command: Command) => {
     if (!command.danger) {
       props.onPick(command);
@@ -937,7 +988,9 @@ function CommandSheet(props: {
       }}
     >
       <div class="shrink-0 row-center gap-2 px-2 py-1.5 border-b border-line bg-bg-elevated">
-        <span class="flex-1 min-w-0 not-selectable">内置指令</span>
+        <span class="shrink-0 not-selectable">内置指令</span>
+        <input type="search" aria-label="搜索指令" class="field flex-1" placeholder="搜索名称或表达式"
+          value={search()} onInput={(event) => { setArmed(null); setSearch(event.currentTarget.value); }} />
         <button type="button" ref={closeButton} class="chip shrink-0" onClick={props.onClose}>
           关闭
         </button>
@@ -945,9 +998,12 @@ function CommandSheet(props: {
 
       <div class="flex-1 min-h-0 overflow-y-auto [overscroll-behavior:contain] [-webkit-overflow-scrolling:touch]">
         {/* 历史排在最前：刚敲过的东西通常还要再敲一遍 */}
-        <Show when={props.history.length > 0}>
+        <Show when={!recent().length && !groups().length}>
+          <div class="optik-empty">没有匹配的指令</div>
+        </Show>
+        <Show when={recent().length > 0}>
           <div class="px-3 pt-2 pb-1 text-fg-tertiary not-selectable">最近执行</div>
-          <For each={props.history.slice(0, 5)}>
+          <For each={recent()}>
             {(expression) => (
               <button
                 type="button"
@@ -961,7 +1017,7 @@ function CommandSheet(props: {
           </For>
         </Show>
 
-        <For each={COMMAND_GROUPS}>
+        <For each={groups()}>
           {(group) => (
             <>
               <div class="px-3 pt-2 pb-1 text-fg-tertiary not-selectable">{group.title}</div>

@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vitepress dev --host 0.0.0.0",
-    "build": "vitepress build",
+    "dev": "node ../scripts/prepare-demo.mjs && vitepress dev --host 0.0.0.0",
+    "build": "node ../scripts/prepare-demo.mjs && vitepress build",
     "preview": "vitepress preview --host 0.0.0.0"
   },
   "devDependencies": {

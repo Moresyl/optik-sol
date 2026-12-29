@@ -281,3 +281,38 @@ describe('NetworkPanel', () => {
     await vi.waitFor(() => expect(host.textContent).toContain('暂无请求'));
   });
 });
+
+it('sorts by latency or response size, and exports only matching requests to HAR', () => {
+  const { host, copy } = mount([
+    record({ id: 'a', name: 'large', url: 'https://example.test/large', responseBody: { size: 300, text: 'data' } }),
+    record({ id: 'b', name: 'slow', method: 'POST', url: 'https://example.test/accounts',
+      timing: { startTime: 1, duration: 300 }, status: 401 }),
+  ]);
+  const first = () => host.querySelector('.optik-row')!.textContent;
+  const sort = host.querySelector<HTMLSelectElement>('[aria-label="请求排序"]')!;
+  sort.value = 'slowest';
+  sort.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(first()).toContain('slow');
+  sort.value = 'largest';
+  sort.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(first()).toContain('large');
+  const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+  input.value = 'POST 401 accounts';
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  expect(host.querySelectorAll('.optik-row')).toHaveLength(1);
+  expect(first()).toContain('slow');
+  host.querySelector<HTMLButtonElement>('[aria-label^="复制筛选结果 HAR"]')!.click();
+  const entries = JSON.parse(copy.mock.calls[0]![0]).log.entries;
+  expect(entries).toHaveLength(1);
+  expect(entries[0].request.url).toContain('accounts');
+  expect(entries[0].response.status).toBe(401);
+});
+
+it('updates failures and the active filter when a pending request completes', async () => {
+  const { host, kernel } = mount([record({ phase: 'pending', id: 'test', name: 'pending-call', status: undefined })]);
+  button(host, '仅失败').click();
+  expect(host.querySelectorAll('.optik-row')).toHaveLength(0);
+  kernel.network.onUpdate('test', { phase: 'complete', status: 503 });
+  await vi.waitFor(() => expect(host.querySelector('.optik-row')?.textContent).toContain('503'));
+  expect(host.textContent).toContain('1 条 · 1 失败');
+});

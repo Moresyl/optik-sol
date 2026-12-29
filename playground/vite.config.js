@@ -67,7 +67,7 @@ function rank(urls) {
 
 export default defineConfig({
   // 面板源码是 .tsx，别名直指源码就得让 solid 插件参与编译。
-  plugins: [solid(), lanAddress()],
+  plugins: [solid({ solid: { delegateEvents: false } }), lanAddress()],
   server: {
     // 真机调试要从局域网访问，必须监听 0.0.0.0。
     host: true,

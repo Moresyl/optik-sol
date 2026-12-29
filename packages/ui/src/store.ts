@@ -97,8 +97,18 @@ export function createStore(kernel: OptikKernel): Store {
 }
 
 function buildStore(kernel: OptikKernel): Store {
-  const [logs, setLogs] = createSignal<LogEntry[]>(kernel.log.entries());
-  const [requests, setRequests] = createSignal<NetworkRecord[]>(kernel.network.records());
+  // The kernel patches records in place. Solid's keyed lists need a new identity
+  // for a changed row, while unchanged rows keep their expanded state and focus.
+  const snapshots = new WeakMap<object, object>();
+  function snapshot<T extends LogEntry | NetworkRecord>(record: T): T {
+    const previous = snapshots.get(record);
+    if (previous) return previous as T;
+    const copy = { ...record };
+    snapshots.set(record, copy);
+    return copy;
+  }
+  const [logs, setLogs] = createSignal(kernel.log.entries().map(snapshot));
+  const [requests, setRequests] = createSignal(kernel.network.records().map(snapshot));
   const [activeTab, setActiveTab] = createSignal<TabId>('console');
   const [selection, setSelection] = createSignal<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = createSignal(false);
@@ -138,7 +148,7 @@ function buildStore(kernel: OptikKernel): Store {
     cancelScheduled();
     if (logsDirty) {
       logsDirty = false;
-      const nextLogs = kernel.log.entries();
+      const nextLogs = kernel.log.entries().map(snapshot);
       setLogs(nextLogs);
       setSelection((previous) => {
         if (previous.size === 0) return previous;
@@ -149,7 +159,7 @@ function buildStore(kernel: OptikKernel): Store {
     }
     if (requestsDirty) {
       requestsDirty = false;
-      setRequests(kernel.network.records());
+      setRequests(kernel.network.records().map(snapshot));
     }
   };
 
@@ -178,11 +188,11 @@ function buildStore(kernel: OptikKernel): Store {
 
   const unsubscribes = [
     kernel.events.on('logAdded', markLogs),
-    kernel.events.on('logUpdated', markLogs),
+    kernel.events.on('logUpdated', (entry) => { snapshots.delete(entry); markLogs(); }),
     kernel.events.on('logCleared', markLogs),
     kernel.events.on('logResized', markLogs),
     kernel.events.on('networkStarted', markRequests),
-    kernel.events.on('networkUpdated', markRequests),
+    kernel.events.on('networkUpdated', (record) => { snapshots.delete(record); markRequests(); }),
     kernel.events.on('networkCleared', markRequests),
     kernel.events.on('networkResized', markRequests),
   ];

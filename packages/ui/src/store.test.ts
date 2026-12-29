@@ -32,6 +32,23 @@ describe('createStore', () => {
     for (const callback of queued) callback(performance.now());
   };
 
+  it('replaces only the changed snapshot when repeated messages are coalesced', () => {
+    const store = createStore(kernel);
+    kernel.log.ingest({ level: 'log', origin: 'console', args: ['one'] });
+    const next = () => kernel.log.ingest({ level: 'log', origin: 'console', args: ['two'] });
+    next();
+    flush();
+    const before = store.logs();
+    next();
+    flush();
+    expect(store.logs()).toHaveLength(2);
+    expect(store.logs()[0]).toBe(before[0]);
+    expect(store.logs()[1]).not.toBe(before[1]);
+    expect(store.logs()[1]?.repeatCount).toBe(2);
+    expect(before[1]?.repeatCount).toBe(1);
+    store.dispose();
+  });
+
   it('batches domain events and prunes selections evicted by a resize', () => {
     const store = createStore(kernel);
     const first = kernel.log.ingest({ level: 'log', origin: 'user', args: ['first'] })!;

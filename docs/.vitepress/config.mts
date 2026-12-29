@@ -26,8 +26,8 @@ export default defineConfig({
     hostname: 'https://moresyl.github.io/optik-sol/',
   },
   head: [
-    ['meta', { name: 'theme-color', content: '#f7f9fc', media: '(prefers-color-scheme: light)' }],
-    ['meta', { name: 'theme-color', content: '#090d16', media: '(prefers-color-scheme: dark)' }],
+    ['meta', { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' }],
+    ['meta', { name: 'theme-color', content: '#212121', media: '(prefers-color-scheme: dark)' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }],
     ['link', { rel: 'icon', href: `${base}optik-mark.svg`, type: 'image/svg+xml' }],
   ],
@@ -54,7 +54,7 @@ export default defineConfig({
           { text: 'API', link: '/reference/api', activeMatch: '/reference/' },
           { text: '架构', link: '/concepts/architecture', activeMatch: '/concepts/' },
           { text: '能力对比', link: '/comparison' },
-          { text: 'v0.4.1', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.4.1' },
+          { text: 'v0.5.0', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.0' },
         ],
         sidebar: {
           '/guide/': [
@@ -158,7 +158,7 @@ export default defineConfig({
           { text: 'API', link: '/en/reference/api', activeMatch: '/en/reference/' },
           { text: 'Architecture', link: '/en/concepts/architecture', activeMatch: '/en/concepts/' },
           { text: 'Comparison', link: '/en/comparison' },
-          { text: 'v0.4.1', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.4.1' },
+          { text: 'v0.5.0', link: 'https://github.com/Moresyl/optik-sol/releases/tag/v0.5.0' },
         ],
         sidebar: {
           '/en/guide/': [

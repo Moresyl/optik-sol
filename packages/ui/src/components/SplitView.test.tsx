@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { LayoutProvider, type Layout } from '../layout';
 import { SplitView } from './SplitView';
@@ -63,4 +64,36 @@ describe('SplitView keyboard resizing', () => {
     );
     expect(separator.getAttribute('aria-valuenow')).toBe('26');
   });
+});
+
+it('keeps the list mounted when switching repeatedly between wide and drill-down views', () => {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const [wide, setWide] = createSignal(true);
+  const [active, setActive] = createSignal(false);
+  const list = <div>列表</div> as HTMLElement;
+  disposers.push(
+    render(() => (
+      <LayoutProvider value={{ wide, dense: wide }}>
+        <SplitView list={list} detail={<div>详情</div>} hasDetail={active()}
+          expandList placeholder="请选择" storageKey="optik:test-responsive" />
+      </LayoutProvider>
+    ), host),
+    () => host.remove(),
+  );
+
+  const parent = list.parentElement!;
+  expect(parent.style.width).toBe('100%');
+  setActive(true);
+  expect(host.querySelector('[role="separator"]')).toBeTruthy();
+  setWide(false);
+  expect(parent.style.display).toBe('none');
+  expect(host.textContent).toContain('详情');
+  setActive(false);
+  expect(parent.style.display).not.toBe('none');
+  setWide(true);
+  expect(list.parentElement).toBe(parent);
+  expect(parent.isConnected).toBe(true);
+  expect(host.querySelector('[role="separator"]')).toBeNull();
+  expect(host.textContent).toContain('列表');
 });
